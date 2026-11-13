@@ -1,9 +1,20 @@
 import 'leaflet/dist/leaflet.css'
-import { MapContainer, TileLayer } from 'react-leaflet'
+import { MapContainer, Marker, TileLayer } from 'react-leaflet'
 import { config } from '../config'
+import type { VenueSummary } from '../types/venue'
+import { venuePinIcon } from './venuePin'
 
-// The Leaflet map. Pins are added later, once venues load from the API.
-export default function MapView() {
+// Created once, so the pins are not rebuilt on every render.
+const PIN = venuePinIcon(false)
+const SELECTED_PIN = venuePinIcon(true)
+
+interface Props {
+  venues?: VenueSummary[]
+  selectedId?: number | null
+  onSelect?: (id: number) => void
+}
+
+export default function MapView({ venues = [], selectedId = null, onSelect }: Props) {
   return (
     <MapContainer
       center={config.map.center}
@@ -16,6 +27,19 @@ export default function MapView() {
         attribution={config.map.attribution}
         maxZoom={config.map.maxZoom}
       />
+
+      {venues.map((venue) => (
+        <Marker
+          key={venue.id}
+          position={[venue.location.latitude, venue.location.longitude]}
+          icon={venue.id === selectedId ? SELECTED_PIN : PIN}
+          zIndexOffset={venue.id === selectedId ? 1000 : 0} // the selected pin draws on top
+          title={venue.name} // tooltip on hover, also read by screen readers
+          alt={venue.name}
+          keyboard // pins can be focused with Tab and selected with Enter
+          eventHandlers={{ click: () => onSelect?.(venue.id) }}
+        />
+      ))}
     </MapContainer>
   )
 }
