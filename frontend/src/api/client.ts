@@ -25,6 +25,11 @@ export class ApiRequestError extends Error {
 }
 
 export async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+    if (config.useMocks) {
+    // Loaded only in mock mode, so the mock code stays out of normal use.
+    const { mockRequest } = await import('../mocks/router')
+    return mockRequest<T>(path, options)
+  }
   const headers = new Headers(options.headers)
   if (options.body) headers.set('Content-Type', 'application/json')
   const token = getToken()
