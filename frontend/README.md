@@ -1,75 +1,47 @@
-# React + TypeScript + Vite
+# Spotted frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React 19 + TypeScript app built with Vite, styled with Tailwind CSS, with the map done in Leaflet (react-leaflet).
 
-Currently, two official plugins are available:
+## Commands
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Run from this folder (`frontend/`).
 
-## React Compiler
+| Command | What it does |
+|---|---|
+| `npm install` | Installs dependencies |
+| `npm run dev` | Starts the dev server at http://localhost:5173 |
+| `npm run build` | Type-checks and builds for production |
+| `npm run lint` | Runs ESLint |
+| `npm run format` | Formats `src/` with Prettier |
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Setup
 
-## Expanding the ESLint configuration
+Copy `.env.example` to `.env`. Vite only reads `.env` when it starts, so restart `npm run dev` after changing it.
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+| Variable | Purpose |
+|---|---|
+| `VITE_API_URL` | Base URL of the backend API |
+| `VITE_USE_MOCKS` | `true` uses built-in fictional data and needs no backend |
+| `VITE_MAP_TILE_URL`, `VITE_MAP_ATTRIBUTION`, `VITE_MAP_MAX_ZOOM` | Map tile source and its required attribution |
+| `VITE_MAP_DEFAULT_LAT`, `VITE_MAP_DEFAULT_LNG`, `VITE_MAP_DEFAULT_ZOOM` | Where the map opens |
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Source layout
 
 ```
-
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+src/
+├── api/          typed API client (every call goes through client.ts)
+├── components/   MapView, DataQualityBadge, InfoGroup, AppHeader, ...
+├── mocks/        fictional venues and a mock API (used when VITE_USE_MOCKS=true)
+├── pages/        one file per route
+├── types/        venue.ts: the API types (match docs/api-contract.md)
+├── utils/        time and display formatting
+└── config.ts     reads the VITE_ settings in one place
 ```
+
+## Rules to keep
+
+- **Never show a value without its data-quality label.** Use `InfoGroup` or `DataQualityBadge`.
+- **No "live" or "now" wording** next to data that is not verified or user-reported within the staleness limit.
+- **Map attribution must stay visible** and must never be covered by other UI.
+- **Do not strip the Referer header** (no `referrerpolicy="no-referrer"`). OpenStreetMap blocks requests without it.
+- Types in `src/types/venue.ts` must match `docs/api-contract.md`. Change the contract first, by pull request.
