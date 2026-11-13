@@ -1,0 +1,27 @@
+import { Route, Routes } from 'react-router-dom'
+import ComparePage from './pages/ComparePage'
+import ExplorePage from './pages/ExplorePage'
+import LoginPage from './pages/LoginPage'
+import NotFoundPage from './pages/NotFoundPage'
+import PlaceProfilePage from './pages/PlaceProfilePage'
+import SavedPage from './pages/SavedPage'
+import AppHeader from './components/AppHeader'
+
+export default function App() {
+    return (
+    <>
+      <AppHeader />
+      <main className="p-4">
+        <Routes>
+          <Route path="/" element={<ExplorePage />} />
+          <Route path="/place/:id" element={<PlaceProfilePage />} />
+          <Route path="/compare" element={<ComparePage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/signup" element={<LoginPage />} />
+          <Route path="/saved" element={<SavedPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </main>
+    </>
+  )
+}
