@@ -1,0 +1,154 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1166" viewBox="0 0 1440 1166" role="img" aria-labelledby="t d" xmlns:c2pa="http://c2pa.org/manifest">
+<title id="t">08b Data states: Not available, crowd states, hours unknown, compare tray, report results, empty saved lists</title><desc id="d">How missing, old or blocked situations look; all values are fictional.</desc>
+<rect width="1440" height="1166" fill="#fafafa"/>
+<rect x="0" y="0" width="1440" height="900" fill="#fff"/>
+<text x="24" y="28" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" fill="#666" text-anchor="start">Data-trust and flow states. &#x27;Not available&#x27; is a valid, honest state, not an error.</text>
+<rect x="20" y="50" width="450" height="410" rx="8" fill="#fff" stroke="#999" stroke-width="1.2"/>
+<rect x="20" y="50" width="450" height="34" rx="8" fill="#f0f0f0" stroke="#999" stroke-width="1.2"/>
+<text x="34" y="72" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#222" text-anchor="start">InfoGroup: Contact is Not available</text>
+<text x="36" y="116" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" fill="#222" text-anchor="start">Contact</text>
+<rect x="36" y="130" width="115.89999999999999" height="24" rx="12" fill="#fff" stroke="#999" stroke-width="1.3"/>
+<circle cx="51" cy="142" r="6" fill="none" stroke="#777" stroke-width="1.3"/>
+<line x1="47" y1="146" x2="55" y2="138" stroke="#777" stroke-width="1.3"/>
+<text x="62" y="146" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" fill="#777" text-anchor="start">Not available</text>
+<text x="36" y="186" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" fill="#666" text-anchor="start">Phone</text>
+<text x="36" y="206" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" fill="#777" text-anchor="start">Not available</text>
+<text x="36" y="236" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" fill="#666" text-anchor="start">Website</text>
+<text x="36" y="256" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" fill="#777" text-anchor="start">Not available</text>
+<rect x="36" y="286" width="418" height="120" rx="6" fill="#f4f4f4" stroke="#999" stroke-width="1" stroke-dasharray="5 3"/>
+<text x="48" y="310" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#222" text-anchor="start">Badge popover (tap or Enter):</text>
+<text x="48" y="332" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" fill="#666" text-anchor="start">We could not confirm this value.</text>
+<text x="48" y="350" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" fill="#666" text-anchor="start">Source note: phone not found on the site or by visit.</text>
+<text x="48" y="368" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" fill="#666" text-anchor="start">No date shown for Not available.</text>
+<circle cx="452" cy="106" r="11" fill="#222"/>
+<text x="452" y="110.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#fff" text-anchor="middle">1</text>
+<rect x="495" y="50" width="450" height="410" rx="8" fill="#fff" stroke="#999" stroke-width="1.2"/>
+<rect x="495" y="50" width="450" height="34" rx="8" fill="#f0f0f0" stroke="#999" stroke-width="1.2"/>
+<text x="509" y="72" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#222" text-anchor="start">CrowdIndicator: four states</text>
+<text x="511" y="126" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#222" text-anchor="start">Moderate · reported 25 min ago</text>
+<rect x="511" y="140" width="197.79999999999998" height="24" rx="12" fill="#e8e8e8" stroke="#222" stroke-width="1.3"/>
+<circle cx="526" cy="149.5" r="2.8" fill="none" stroke="#222" stroke-width="1.3"/>
+<path d="M520.5 158 Q526 150.5 531.5 158" fill="none" stroke="#222" stroke-width="1.3"/>
+<text x="537" y="156" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#222" text-anchor="start">User-reported · 25 min ago</text>
+<line x1="511" y1="180" x2="929" y2="180" stroke="#ddd" stroke-width="1"/>
+<text x="511" y="211" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#222" text-anchor="start">Busy · reported 3 h ago</text>
+<rect x="692.8" y="195" width="90.4" height="22" rx="4" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="700.8" y="210" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" fill="#222" text-anchor="start">! Out of date</text>
+<rect x="511" y="225" width="178.9" height="24" rx="12" fill="#e8e8e8" stroke="#222" stroke-width="1.3"/>
+<circle cx="526" cy="234.5" r="2.8" fill="none" stroke="#222" stroke-width="1.3"/>
+<path d="M520.5 243 Q526 235.5 531.5 243" fill="none" stroke="#222" stroke-width="1.3"/>
+<text x="537" y="241" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#222" text-anchor="start">User-reported · 3 h ago</text>
+<line x1="511" y1="265" x2="929" y2="265" stroke="#ddd" stroke-width="1"/>
+<text x="511" y="296" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#222" text-anchor="start">Busy</text>
+<rect x="511" y="310" width="90.69999999999999" height="24" rx="12" fill="#fff" stroke="#222" stroke-width="1.3" stroke-dasharray="2 3"/>
+<path d="M524 316 L524 320.5 L520 328 L532 328 L528 320.5 L528 316" fill="none" stroke="#222" stroke-width="1.3"/>
+<text x="537" y="326" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#222" text-anchor="start">Simulated</text>
+<line x1="511" y1="350" x2="929" y2="350" stroke="#ddd" stroke-width="1"/>
+<text x="511" y="381" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" fill="#777" text-anchor="start">Crowd: Not available</text>
+<rect x="511" y="395" width="115.89999999999999" height="24" rx="12" fill="#fff" stroke="#999" stroke-width="1.3"/>
+<circle cx="526" cy="407" r="6" fill="none" stroke="#777" stroke-width="1.3"/>
+<line x1="522" y1="411" x2="530" y2="403" stroke="#777" stroke-width="1.3"/>
+<text x="537" y="411" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" fill="#777" text-anchor="start">Not available</text>
+<circle cx="927" cy="106" r="11" fill="#222"/>
+<text x="927" y="110.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#fff" text-anchor="middle">2</text>
+<rect x="970" y="50" width="450" height="410" rx="8" fill="#fff" stroke="#999" stroke-width="1.2"/>
+<rect x="970" y="50" width="450" height="34" rx="8" fill="#f0f0f0" stroke="#999" stroke-width="1.2"/>
+<text x="984" y="72" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#222" text-anchor="start">Opening hours Not available (openNow is null)</text>
+<text x="986" y="116" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" fill="#222" text-anchor="start">Opening hours</text>
+<rect x="986" y="130" width="115.89999999999999" height="24" rx="12" fill="#fff" stroke="#999" stroke-width="1.3"/>
+<circle cx="1001" cy="142" r="6" fill="none" stroke="#777" stroke-width="1.3"/>
+<line x1="997" y1="146" x2="1005" y2="138" stroke="#777" stroke-width="1.3"/>
+<text x="1012" y="146" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" fill="#777" text-anchor="start">Not available</text>
+<text x="986" y="186" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" fill="#777" text-anchor="start">Cannot tell if it is open</text>
+<text x="986" y="210" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" fill="#666" text-anchor="start">Opening hours were not confirmed.</text>
+<rect x="986" y="240" width="418" height="60" rx="6" fill="#fff" stroke="#999" stroke-width="1"/>
+<text x="998" y="264" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" fill="#666" text-anchor="start">Never shown: &#x27;Closed&#x27; (we do not know that).</text>
+<text x="998" y="286" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" fill="#666" text-anchor="start">The &#x27;Open now&#x27; filter excludes this venue and says so.</text>
+<rect x="986" y="320" width="418" height="44" rx="6" fill="#fff" stroke="#222" stroke-width="1.2"/>
+<text x="998" y="347" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#222" text-anchor="start">1 place left out: opening hours not available</text>
+<circle cx="1402" cy="106" r="11" fill="#222"/>
+<text x="1402" y="110.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#fff" text-anchor="middle">3</text>
+<rect x="20" y="462" width="450" height="420" rx="8" fill="#fff" stroke="#999" stroke-width="1.2"/>
+<rect x="20" y="462" width="450" height="34" rx="8" fill="#f0f0f0" stroke="#999" stroke-width="1.2"/>
+<text x="34" y="484" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#222" text-anchor="start">CompareTray and Compare page: limits</text>
+<rect x="36" y="512" width="418" height="70" rx="6" fill="#f4f4f4" stroke="#222" stroke-width="1.2"/>
+<text x="48" y="540" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#222" text-anchor="start">1 place selected:  Example Cafe One (fictional)</text>
+<rect x="48" y="550" width="150" height="28" rx="6" fill="#f4f4f4" stroke="#aaa" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="123.0" y="568.5" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#888" text-anchor="middle">Compare</text>
+<text x="210" y="569" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" fill="#666" text-anchor="start">Add 1 more place to compare.</text>
+<rect x="36" y="598" width="418" height="90" rx="6" fill="#f4f4f4" stroke="#222" stroke-width="1.2"/>
+<text x="48" y="622" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#222" text-anchor="start">3 places selected (maximum)</text>
+<rect x="48" y="632" width="150" height="44" rx="6" fill="#222" stroke="#222" stroke-width="1"/>
+<text x="123.0" y="658.5" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#fff" text-anchor="middle">Compare</text>
+<text x="210" y="652" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#222" text-anchor="start">! You can compare up to 3 places.</text>
+<text x="210" y="670" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" fill="#666" text-anchor="start">Remove one to add another.</text>
+<rect x="36" y="706" width="418" height="160" rx="6" fill="#fff" stroke="#999" stroke-width="1.2" stroke-dasharray="5 3"/>
+<text x="245.0" y="750" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" fill="#222" text-anchor="middle">Add at least 2 places to compare</text>
+<text x="245.0" y="774" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" fill="#666" text-anchor="middle">/compare?ids=3 shows this message, not a table.</text>
+<rect x="150" y="794" width="190" height="44" rx="6" fill="#222" stroke="#222" stroke-width="1"/>
+<text x="245.0" y="820.5" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#fff" text-anchor="middle">Back to Explore</text>
+<circle cx="452" cy="518" r="11" fill="#222"/>
+<text x="452" y="522.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#fff" text-anchor="middle">4</text>
+<rect x="495" y="462" width="450" height="420" rx="8" fill="#fff" stroke="#999" stroke-width="1.2"/>
+<rect x="495" y="462" width="450" height="34" rx="8" fill="#f0f0f0" stroke="#999" stroke-width="1.2"/>
+<text x="509" y="484" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#222" text-anchor="start">Crowd report: after pressing Send report</text>
+<rect x="511" y="512" width="418" height="100" rx="6" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="523" y="540" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#222" text-anchor="start">Thank you. Your report was sent.</text>
+<text x="523" y="562" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#222" text-anchor="start">Moderate</text>
+<rect x="595" y="545" width="185.2" height="24" rx="12" fill="#e8e8e8" stroke="#222" stroke-width="1.3"/>
+<circle cx="610" cy="554.5" r="2.8" fill="none" stroke="#222" stroke-width="1.3"/>
+<path d="M604.5 563 Q610 555.5 615.5 563" fill="none" stroke="#222" stroke-width="1.3"/>
+<text x="621" y="561" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#222" text-anchor="start">User-reported · just now</text>
+<text x="523" y="596" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" fill="#666" text-anchor="start">Shown on the profile straight away.</text>
+<rect x="511" y="628" width="418" height="96" rx="6" fill="#fff" stroke="#b00020" stroke-width="2"/>
+<text x="523" y="656" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#b00020" text-anchor="start">! We could not send your report.</text>
+<text x="523" y="676" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" fill="#666" text-anchor="start">Check your connection and try again. Your choice is kept.</text>
+<rect x="523" y="684" width="120" height="32" rx="6" fill="#222" stroke="#222" stroke-width="1"/>
+<text x="583.0" y="704.5" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#fff" text-anchor="middle">Try again</text>
+<rect x="511" y="740" width="418" height="114" rx="6" fill="#fff" stroke="#999" stroke-width="1.2"/>
+<text x="523" y="766" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#222" text-anchor="start">Session ended (401)</text>
+<text x="523" y="788" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" fill="#666" text-anchor="start">The AuthDialog opens: &#x27;Log in to report the crowd&#x27;.</text>
+<text x="523" y="808" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" fill="#666" text-anchor="start">After login the chosen level is sent automatically.</text>
+<circle cx="927" cy="518" r="11" fill="#222"/>
+<text x="927" y="522.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#fff" text-anchor="middle">5</text>
+<rect x="970" y="462" width="450" height="420" rx="8" fill="#fff" stroke="#999" stroke-width="1.2"/>
+<rect x="970" y="462" width="450" height="34" rx="8" fill="#f0f0f0" stroke="#999" stroke-width="1.2"/>
+<text x="984" y="484" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#222" text-anchor="start">Empty saved lists</text>
+<text x="1195.0" y="558" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" fill="#222" text-anchor="middle">No saved places yet</text>
+<text x="1195.0" y="582" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" fill="#666" text-anchor="middle">Save a place from its profile to find it here later.</text>
+<rect x="1100" y="602" width="190" height="44" rx="6" fill="#222" stroke="#222" stroke-width="1"/>
+<text x="1195.0" y="628.5" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#fff" text-anchor="middle">Explore places</text>
+<line x1="986" y1="676" x2="1404" y2="676" stroke="#ddd" stroke-width="1"/>
+<text x="1195.0" y="724" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" fill="#222" text-anchor="middle">No saved comparisons yet</text>
+<text x="1195.0" y="748" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" fill="#666" text-anchor="middle">Compare 2 to 3 places, then choose Save comparison.</text>
+<rect x="1100" y="768" width="190" height="44" rx="6" fill="#222" stroke="#222" stroke-width="1"/>
+<text x="1195.0" y="794.5" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#fff" text-anchor="middle">Explore places</text>
+<circle cx="1402" cy="518" r="11" fill="#222"/>
+<text x="1402" y="522.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#fff" text-anchor="middle">6</text>
+<rect x="0.5" y="0.5" width="1439" height="899" fill="none" stroke="#666" stroke-width="1"/>
+<text x="30" y="934" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" fill="#222">Annotations (all venue names are fictional placeholders)</text>
+<circle cx="41" cy="960" r="11" fill="#222"/><text x="41" y="964" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#fff" text-anchor="middle">1</text>
+<text x="60" y="964" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#222">&#x27;Not available&#x27; replaces the value and the field stays visible. It is a normal state, not an error, so it</text>
+<text x="60" y="980" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#222">is grey and calm (FR-12, NFR-4). The badge popover says what was tried (source_note). No date is shown</text>
+<text x="60" y="996" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#222">for Not available (data-trust rules 1.4).</text>
+<circle cx="41" cy="1020" r="11" fill="#222"/><text x="41" y="1024" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#fff" text-anchor="middle">2</text>
+<text x="60" y="1024" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#222">Fresh: level, age, &#x27;User-reported&#x27;. Stale: older than 120 minutes, stays visible with the &#x27;Out of date&#x27;</text>
+<text x="60" y="1040" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#222">tag and its age (FR-19b). Simulated: the chip says only &#x27;Simulated&#x27;, no time, so it never looks live</text>
+<text x="60" y="1056" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#222">(FR-20). None: &#x27;Crowd: Not available&#x27;. The words &#x27;live&#x27; and &#x27;now&#x27; appear in none of these rows except</text>
+<text x="60" y="1072" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#222">next to a fresh user-reported level.</text>
+<circle cx="41" cy="1096" r="11" fill="#222"/><text x="41" y="1100" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#fff" text-anchor="middle">3</text>
+<text x="60" y="1100" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#222">When opening hours are unavailable the API sends openNow = null. The UI says &#x27;Cannot tell if it is open&#x27;,</text>
+<text x="60" y="1116" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#222">never &#x27;Closed&#x27; (API rule 4.5.3). The Open now filter leaves such venues out and tells the user how many</text>
+<text x="60" y="1132" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#222">(meta.excludedForUnavailableHours).</text>
+<circle cx="741" cy="960" r="11" fill="#222"/><text x="741" y="964" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#fff" text-anchor="middle">4</text>
+<text x="760" y="964" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#222">Compare limits are explained, not just blocked: Compare is disabled with a reason until 2 places are</text>
+<text x="760" y="980" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#222">selected, a 4th place is refused with a message, and a comparison link with fewer than 2 places shows a</text>
+<text x="760" y="996" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#222">clear page (FR-13a, FR-13b).</text>
+<circle cx="741" cy="1020" r="11" fill="#222"/><text x="741" y="1024" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#fff" text-anchor="middle">5</text>
+<text x="760" y="1024" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#222">Results of sending a crowd report: success shows the exact label the others will see; an error keeps the</text>
+<text x="760" y="1040" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#222">user&#x27;s choice; a 401 opens the AuthDialog and resumes the send. Messages are announced to screen readers</text>
+<text x="760" y="1056" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#222">(aria-live). FR-18.</text>
+<circle cx="741" cy="1080" r="11" fill="#222"/><text x="741" y="1084" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#fff" text-anchor="middle">6</text>
+<text x="760" y="1084" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#222">Empty saved lists say what the list is for and give one next step. They are not errors. The two lists use</text>
+<text x="760" y="1100" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#222">the same pattern, so the user learns it once (consistency).</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTphMThmYTBlZC03YmNkLTRmYTUtOTY3ZS0zZGYwYjcwNTk3MzUAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaFLdWufb3b7Uw7WFK6u9yZoAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDplNzAxM2I0OC03OTAyLTQwOGYtODI0Zi0zMmQyOWNkOGRlMmVscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNo0Aor8yZETXlqtbAMbIPvVgAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggbiSDFfogUq6IVZF/midqE2G1wZFPe2L7UCEWGKdkTk6kZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaG1RI3fdG7BDlO06K3suhF4AAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYICUy1+zPSw93t5Hu11eU5K7do+A12mVSyEBmAXm8ZEqlZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GVPfZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmExOGZhMGVkLTdiY2QtNGZhNS05NjdlLTNkZjBiNzA1OTczNS9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjdhZTQ5OWJjLWIzNzctNDhlYS05NjQ5LTU4NzgwZTg5NTlhMHJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCBuJIMV+iBSrohVkX+aJ2oTYbXBkU97YvtQIRYYp2ROTqJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggJyZZ28QJMz3MPIKWe/DjZg6Kg8tYC/GJt3MQpc5jBAeiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggXPZt17u1x3gvGCVEHx/QFJVZlMnxNh6eaODBTkPn9zN0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQC2w3aVSmW6lkpyogdVodRexZ0hQE1Pk+8TTyfifRvBsGw6HMwlWJCblVAWSGmNmDjtT9dOfnTeKI4i3uBkAOVA=</c2pa:manifest></metadata></svg>
