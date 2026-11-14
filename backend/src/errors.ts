@@ -1,0 +1,57 @@
+import type { NextFunction, Request, Response } from 'express';
+import { ZodError } from 'zod';
+
+/**
+ * Every error response has exactly this shape:
+ * { "error": { "code": "...", "message": "...", "details": [ ... ] } }
+ */
+export class AppError extends Error {
+  constructor(
+    public status: number,
+    public code: string,
+    message: string,
+    public details: unknown[] = [],
+  ) {
+    super(message);
+  }
+}
+
+export const badRequest = (message: string, details: unknown[] = []) =>
+  new AppError(400, 'VALIDATION_ERROR', message, details);
+export const unauthorized = (message = 'Authentication required') =>
+  new AppError(401, 'UNAUTHORIZED', message);
+export const notFound = (message = 'Resource not found') => new AppError(404, 'NOT_FOUND', message);
+export const conflict = (message: string) => new AppError(409, 'CONFLICT', message);
+
+function body(code: string, message: string, details: unknown[] = []) {
+  return { error: { code, message, details } };
+}
+
+/** Turns a zod failure into the standard 400 error. */
+export function fromZod(err: ZodError): AppError {
+  return badRequest(
+    'Invalid input',
+    err.issues.map((i) => ({ field: i.path.join('.'), message: i.message })),
+  );
+}
+
+export function notFoundHandler(_req: Request, res: Response) {
+  res.status(404).json(body('NOT_FOUND', 'Route not found'));
+}
+
+// Express recognises error handlers by their 4 parameters, so keep `_next`.
+export function errorHandler(err: unknown, _req: Request, res: Response, _next: NextFunction) {
+  if (err instanceof AppError) {
+    return res.status(err.status).json(body(err.code, err.message, err.details));
+  }
+  if (err instanceof ZodError) {
+    const e = fromZod(err);
+    return res.status(e.status).json(body(e.code, e.message, e.details));
+  }
+  // body-parser: malformed JSON in the request body
+  if (typeof err === 'object' && err !== null && (err as { type?: string }).type === 'entity.parse.failed') {
+    return res.status(400).json(body('VALIDATION_ERROR', 'Request body is not valid JSON'));
+  }
+  console.error(err); // details stay in the server log, never in the response
+  return res.status(500).json(body('INTERNAL_ERROR', 'Something went wrong on the server'));
+}
