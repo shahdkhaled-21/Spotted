@@ -1,0 +1,182 @@
+// Saved places and saved comparisons (mounted at /api/me).
+//   GET    /me/saved-places           POST /me/saved-places            DELETE /me/saved-places/:venueId
+//   GET    /me/comparisons            POST /me/comparisons             DELETE /me/comparisons/:id
+// All five are real queries (no stubs). Every route needs a valid token (requireAuth).
+// Responses always carry CURRENT venue data (contract rule 4.5.5): only IDs are stored, never a snapshot.
+import { Router } from "express";
+import type { Pool } from "pg";
+import type { RequestHandler } from "express";
+import { ApiError, asyncHandler } from "../lib/apiError";
+import { bodyObject, currentUser, paging, positiveInt, toIsoUtc } from "../lib/http";
+import type { ListResponse, SavedComparison, SavedPlace, VenueSummary } from "../types/savedplaces&comparisons";
+
+export interface MeDeps {
+  pool: Pool;
+  requireAuth: RequestHandler;
+  /** current VenueSummary objects (with data-quality labels) for these IDs, in any order. */
+  getVenueSummaries: (ids: number[]) => Promise<VenueSummary[]>;
+}
+
+const MAX_NAME_LENGTH = 100;
+
+export function createMeRouter({ pool, requireAuth, getVenueSummaries }: MeDeps): Router {
+  const router = Router();
+  router.use(requireAuth);
+
+  /** Summaries in the order of `ids`. A venue that no longer exists is skipped (cannot happen with ON DELETE CASCADE). */
+  async function summariesInOrder(ids: number[]): Promise<VenueSummary[]> {
+    if (ids.length === 0) return [];
+    const byId = new Map((await getVenueSummaries(ids)).map((v) => [v.id, v]));
+    return ids.flatMap((id) => (byId.has(id) ? [byId.get(id) as VenueSummary] : []));
+  }
+
+  async function venueExists(id: number): Promise<boolean> {
+    const { rowCount } = await pool.query("SELECT 1 FROM venues WHERE id = $1", [id]);
+    return (rowCount ?? 0) > 0;
+  }
+
+  // ---------- saved places ----------
+
+  router.get("/saved-places", asyncHandler(async (req, res) => {
+    const { id: userId } = currentUser(req);
+    const { limit, offset } = paging(req);
+    const total = Number((await pool.query("SELECT COUNT(*) AS n FROM saved_places WHERE user_id = $1", [userId])).rows[0].n);
+    const rows = (await pool.query(
+      "SELECT venue_id, saved_at FROM saved_places WHERE user_id = $1 ORDER BY saved_at DESC, venue_id DESC LIMIT $2 OFFSET $3",
+      [userId, limit, offset],
+    )).rows as { venue_id: number; saved_at: Date }[];
+    const summaries = await summariesInOrder(rows.map((r) => r.venue_id));
+    const data: SavedPlace[] = rows.flatMap((r) => {
+      const v = summaries.find((s) => s.id === r.venue_id);
+      return v ? [{ ...v, savedAt: toIsoUtc(r.saved_at) }] : [];
+    });
+    const body: ListResponse<SavedPlace> = { data, total, limit, offset, meta: {} };
+    res.status(200).json(body);
+  }));
+
+  // Idempotent: 201 the first time, 200 when it was already saved. 404 if the venue does not exist.
+  router.post("/saved-places", asyncHandler(async (req, res) => {
+    const { id: userId } = currentUser(req);
+    const venueId = positiveInt(bodyObject(req).venueId, "venueId");
+    if (!(await venueExists(venueId))) throw new ApiError(404, "NOT_FOUND", "This place was not found.");
+    // Look first, so 200 versus 201 does not depend on how the database reports a skipped insert.
+    // ON CONFLICT DO NOTHING still protects against two requests arriving at the same moment.
+    const findSavedAt = async (): Promise<Date | null> => {
+      const r = await pool.query("SELECT saved_at FROM saved_places WHERE user_id = $1 AND venue_id = $2", [userId, venueId]);
+      return r.rows.length ? (r.rows[0].saved_at as Date) : null;
+    };
+    let savedAt = await findSavedAt();
+    let created = false;
+    if (!savedAt) {
+      await pool.query(
+        "INSERT INTO saved_places (user_id, venue_id) VALUES ($1, $2) ON CONFLICT (user_id, venue_id) DO NOTHING",
+        [userId, venueId],
+      );
+      savedAt = await findSavedAt();
+      created = true;
+    }
+    if (!savedAt) throw new ApiError(500, "INTERNAL_ERROR", "Something went wrong. Please try again.");
+    const [summary] = await summariesInOrder([venueId]);
+    if (!summary) throw new ApiError(404, "NOT_FOUND", "This place was not found.");
+    const body: SavedPlace = { ...summary, savedAt: toIsoUtc(savedAt) };
+    res.status(created ? 201 : 200).json(body);
+  }));
+
+  // 204 also when it was not saved (idempotent), as the contract says.
+  router.delete("/saved-places/:venueId", asyncHandler(async (req, res) => {
+    const { id: userId } = currentUser(req);
+    const venueId = positiveInt(req.params.venueId, "venueId");
+    await pool.query("DELETE FROM saved_places WHERE user_id = $1 AND venue_id = $2", [userId, venueId]);
+    res.status(204).end();
+  }));
+
+  // ---------- saved comparisons ----------
+
+  router.get("/comparisons", asyncHandler(async (req, res) => {
+    const { id: userId } = currentUser(req);
+    const { limit, offset } = paging(req);
+    const total = Number((await pool.query("SELECT COUNT(*) AS n FROM saved_comparisons WHERE user_id = $1", [userId])).rows[0].n);
+    const comps = (await pool.query(
+      "SELECT id, name, created_at FROM saved_comparisons WHERE user_id = $1 ORDER BY created_at DESC, id DESC LIMIT $2 OFFSET $3",
+      [userId, limit, offset],
+    )).rows as { id: number; name: string | null; created_at: Date }[];
+    const data = await Promise.all(comps.map((c) => loadComparison(c.id, c.name, c.created_at)));
+    const body: ListResponse<SavedComparison> = { data, total, limit, offset, meta: {} };
+    res.status(200).json(body);
+  }));
+
+  async function loadComparison(id: number, name: string | null, createdAt: Date): Promise<SavedComparison> {
+    const items = (await pool.query(
+      "SELECT venue_id FROM saved_comparison_items WHERE comparison_id = $1 ORDER BY position",
+      [id],
+    )).rows as { venue_id: number }[];
+    return { id, name, createdAt: toIsoUtc(createdAt), venues: await summariesInOrder(items.map((i) => i.venue_id)) };
+  }
+
+  // 2 or 3 DISTINCT, EXISTING venue IDs, otherwise 422 (wrong types: 400).
+  router.post("/comparisons", asyncHandler(async (req, res) => {
+    const { id: userId } = currentUser(req);
+    const body = bodyObject(req);
+
+    if (!Array.isArray(body.venueIds)) {
+      throw new ApiError(400, "VALIDATION_ERROR", "venueIds must be a list of place IDs.", [{ field: "venueIds" }]);
+    }
+    const ids = body.venueIds.map((v) => positiveInt(v, "venueIds"));
+    if (new Set(ids).size !== ids.length) {
+      throw new ApiError(422, "VALIDATION_ERROR", "Choose different places: the same place cannot be compared with itself.", [{ field: "venueIds" }]);
+    }
+    if (ids.length < 2 || ids.length > 3) {
+      throw new ApiError(422, "VALIDATION_ERROR", "A comparison needs 2 or 3 places.", [{ field: "venueIds", got: ids.length }]);
+    }
+
+    let name: string | null = null;
+    if (body.name !== undefined && body.name !== null) {
+      if (typeof body.name !== "string") throw new ApiError(400, "VALIDATION_ERROR", "name must be text.", [{ field: "name" }]);
+      name = body.name.trim() || null;
+      if (name && name.length > MAX_NAME_LENGTH) {
+        throw new ApiError(422, "VALIDATION_ERROR", `The name can have at most ${MAX_NAME_LENGTH} characters.`, [{ field: "name" }]);
+      }
+    }
+
+    const placeholders = ids.map((_, i) => `$${i + 1}`).join(", ");
+    const found = (await pool.query(`SELECT id FROM venues WHERE id IN (${placeholders})`, ids)).rows as { id: number }[];
+    if (found.length !== ids.length) {
+      const missing = ids.filter((id) => !found.some((f) => f.id === id));
+      throw new ApiError(422, "VALIDATION_ERROR", "One of the places was not found.", [{ field: "venueIds", missing }]);
+    }
+
+    // One transaction: a comparison is never saved without its items.
+    const client = await pool.connect();
+    let compId: number; let createdAt: Date;
+    try {
+      await client.query("BEGIN");
+      const c = (await client.query(
+        "INSERT INTO saved_comparisons (user_id, name) VALUES ($1, $2) RETURNING id, created_at", [userId, name],
+      )).rows[0] as { id: number; created_at: Date };
+      compId = c.id; createdAt = c.created_at;
+      for (const [position, venueId] of ids.entries()) {
+        await client.query(
+          "INSERT INTO saved_comparison_items (comparison_id, venue_id, position) VALUES ($1, $2, $3)", [compId, venueId, position],
+        );
+      }
+      await client.query("COMMIT");
+    } catch (e) {
+      await client.query("ROLLBACK");
+      throw e;
+    } finally {
+      client.release();
+    }
+    res.status(201).json(await loadComparison(compId, name, createdAt));
+  }));
+
+  // New in the contract. 404 if it does not exist OR belongs to someone else (never reveal other users' data).
+  router.delete("/comparisons/:id", asyncHandler(async (req, res) => {
+    const { id: userId } = currentUser(req);
+    const id = positiveInt(req.params.id, "id");
+    const { rowCount } = await pool.query("DELETE FROM saved_comparisons WHERE id = $1 AND user_id = $2", [id, userId]);
+    if (!rowCount) throw new ApiError(404, "NOT_FOUND", "This comparison was not found.");
+    res.status(204).end();
+  }));
+
+  return router;
+}
