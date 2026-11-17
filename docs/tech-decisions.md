@@ -35,7 +35,7 @@ Scoring scale: 1 (poor) to 5 (excellent), total out of 25. The scores are the te
 | Suitability for location queries | 3 | 3 | 3 |
 | **Total** | **23** | **21** | **17** |
 
-The location score is equal because no backend framework does location queries by itself. Distance filtering is done in the API code (Section 4).
+The location score is equal because no backend framework does location queries by itself. Distance filtering is done in the API code (Section 3).
 
 **Reasons.** One language (TypeScript) for the frontend and the backend, so the team shares types and tooling. The shared API contract (the `/api` prefix, port 4000, CORS for the frontend and one JSON error shape) is simple to follow with Express middleware. The project needs only a small number of endpoints (16 in the shared contract), so a minimal framework is enough. Express has a very large community and many examples, which suits a team with a short schedule. Fastify has built-in validation but a smaller base of examples for the team; NestJS adds modules, decorators and dependency injection that the project does not need.
 **Risks.** Express gives little structure by default, so the team needs a clear folder convention; error handling and input validation must be added by hand.
@@ -110,7 +110,7 @@ MapLibre and Google score higher on location features, but 20 to 40 pins need no
 | A hosted provider with a free tier (for example MapTiler or Stadia Maps) | **Fallback.** Needs an account and key, and has its own free-tier limits and attribution rules, which must be read before use |
 | Our own tile server | Rejected: too much setup for this project |
 
-**Rules the project follows** (checked against OpenStreetMap's Tile Usage Policy and its "Blocked tiles" page on 13 Nov 2026):
+**Rules the project follows** (checked against OpenStreetMap's Tile Usage Policy and its "Blocked tiles" page on 14 Nov 2026):
 1. **Attribution is always visible** on the map (NFR-7).
 2. **The browser's Referer header is never removed.** Do not set `referrerpolicy="no-referrer"` and do not add meta tags or server headers that remove it. Tiles are blocked with a "Referer is required" message otherwise. Some privacy extensions also remove the header, so disable them on our site while testing.
 3. **No bulk downloading, prefetching, offline copies or scraping of tiles.** Only the tiles the user is viewing are loaded.
@@ -171,6 +171,7 @@ Mai checked every row below on 14 Nov 2026. The column "Where the licence is sta
 | JWT library (for example the `jsonwebtoken` package) | MIT | Keep the licence notice. | Yes | the package page on npmjs.com | Mai, 14 Nov 2026 |
 | Vite, React, Tailwind CSS, react-router-dom | MIT | Keep the licence notices. | Yes | each project's repository or npm page | Mai, 14 Nov 2026 |
 | lucide-react | ISC | Keep the licence notice. | Yes | lucide.dev and the npm page | Mai, 14 Nov 2026 |
+| Other installed dependencies (transitive) | Mostly MIT, ISC, BSD or Apache-2.0. Exceptions: `lightningcss` (MPL-2.0, installed with Tailwind), `caniuse-lite` (CC-BY-4.0, development only) and `tslib` (0BSD) | Keep the notices that each package requires. | Yes | `package-lock.json` (the `license` field of each package) | Mai, 14 Nov 2026 |
 | Prisma (not chosen) | Apache-2.0 | Keep the notice. | Not used | github.com/prisma/prisma | Mai, 14 Nov 2026 |
 | Venue data | Own collection | See `data-collection-template.md`, Section 7. | Yes | n/a | n/a |
 
