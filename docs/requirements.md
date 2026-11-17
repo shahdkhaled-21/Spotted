@@ -96,7 +96,7 @@ Venue names in brackets (for example [Venue A]) are placeholders. They will be r
 - Saving (requires login): T-3, T-6.
 - No scenario names an app feature.
 
-> **Note:** Best answers depend on the dataset. Each one must be verified against Nada's seed venues once available, and re-verified against the final 20 to 40 venue dataset before testing (see A-1 and OQ-6).
+> **Note:** Best answers depend on the dataset. Each one must be verified against the testing dataset once available, and re-verified against the final 20 to 40 venue dataset before testing (see A-1 and OQ-6).
 
 ---
 
@@ -114,7 +114,7 @@ Venue names in brackets (for example [Venue A]) are placeholders. They will be r
 | FR-4 | The user can filter venues by category. | Must | T-3, T-6 | 2 |
 | FR-5 | The user can filter venues by price range (price level 1 to 4). | Must | T-1, T-4, T-6 | 2 |
 | FR-6 | The user can filter venues by maximum distance from a chosen point (their location or a point on the map). | Must | T-4, T-6 | 2 |
-| FR-7 | The user can filter venues to show only those open at the current time (timezone Africa/Cairo). | Must | T-4 | 2 |
+| FR-7 | The user can filter venues to show only those open at the current time (timezone Africa/Cairo), and is told how many venues were left out because their opening hours are not available. | Must | T-4 | 2 |
 | FR-8 | The user can filter venues by one or more amenities (for example Wi-Fi, Power outlets, Outdoor seating), and only venues with all selected amenities are shown. | Must | T-1, T-3, T-6 | 2 |
 | FR-9 | Applied filters are listed on screen, and each can be removed individually or all at once. | Should | T-1, T-4, T-6 | 2 |
 | FR-10 | Each venue has a profile page showing address, opening hours, contact details, photos, prices and amenities. | Must | T-1, T-2, T-3, T-4, T-5, T-6 | 2 |
@@ -217,10 +217,13 @@ This description is the single source for the wireframes and the interface. It m
 - The losing value and the reason are written in `source_note`.
 
 ### No-live-claim rule
-The words "live" or "now" are used only next to crowd data that is `user_reported` and within the 120-minute limit, and next to the "open now" filter (computed from `verified` opening hours in the Africa/Cairo timezone). They are never used next to `estimated`, `simulated`, out-of-date or unavailable data.
+The words "live" or "now" are used only next to crowd data that is `user_reported` and within the 120-minute limit, and next to the "open now" tag when the opening hours are `verified` (computed in the Africa/Cairo timezone). The "open now" filter uses `verified` and `estimated` opening hours and leaves out venues whose hours are `unavailable`; a result based on `estimated` hours is shown as "Likely open", not "Open now". These words are never used next to `simulated`, out-of-date or unavailable data.
 
 ### Missing-data rule
 "Not available" replaces the value and counts as a valid, honest state, not an error. Fields are never hidden and values are never guessed.
+
+### Development fixtures
+The fictional development fixtures in the frontend and backend may use any data-quality label so that every UI state can be shown (A-15). The testing dataset and the final dataset follow the label rules above.
 
 ---
 
@@ -344,7 +347,7 @@ For T-2 and T-5, the observer also records whether the participant noticed and c
 
 ### 7. Analysis plan
 
-- **Primary test.** Descriptive statistics per measure: mean, standard deviation, median and range, overall and per task and per persona. Each result is compared with its provisional target in Section 1.5.1.
+- **Primary test.** Descriptive statistics per measure: mean, standard deviation, median and range, overall and per task and per persona. Each result is compared with its provisional target in the "Goal and targets" part at the start of this section (Section 1.5).
 - **Baseline extension.** For each participant, average the three tasks in each condition, then compare Spotted and baseline with the **Wilcoxon signed-rank test**, which suits 8 to 12 participants. Results are exploratory because the sample is small, so effect direction and medians are reported with p-values. The two condition orders are also compared descriptively.
 - **Qualitative data.** Observer notes and debrief comments are coded: list each usability problem, group problems into themes, and rate each severity from 1 (minor) to 3 (blocks the task).
 
@@ -390,12 +393,12 @@ For Milestone 1, only 6 to 8 fictional seed venues exist. The curated dataset of
 | OQ-3 | Open question | Evaluation design. Default set by the team: a single-condition test, with a baseline comparison added only if time permits (Section 1.5). The team confirms. | Whole team | Default set, to confirm |
 | OQ-4 | Open question | Only for the baseline extension: participants could find venues outside the dataset. Proposed fix: both conditions choose from the same list of venue names on a card (Section 1.5). | Whole team | Proposed |
 | OQ-5 | Open question | The label chip description in Section 1.4 is copied from the frontend's `DataQualityBadge` specification. The wireframes must match it. | Shams | Text aligned, waiting for Shams to confirm the wireframes |
-| OQ-6 | Open question | The seed data and the final dataset must let every best answer be unique: one venue with a value "Not available" among the three in T-2, one venue with simulated or old crowd data (Venue D in T-5), exactly one nearby venue with a recent Quiet or Moderate user-reported level (T-5), at least two cafés with Outdoor seating open on Friday afternoon (T-3), a mix of price levels 1 to 4, and amenities including Group seating. | Nada | Requested |
+| OQ-6 | Open question | The testing dataset (6 to 8 venues first, then the final 20 to 40 venues) must let every best answer be unique. The 7 development fixtures do not have to (A-15): one venue with a value "Not available" among the three in T-2, one venue with simulated or old crowd data (Venue D in T-5), exactly one nearby venue with a recent Quiet or Moderate user-reported level (T-5), at least two cafés with Outdoor seating open on Friday afternoon (T-3), a mix of price levels 1 to 4, and amenities including Group seating. | Nada | Requested |
 | OQ-7 | Open question | Persona P-1 sends the reasons for her choice to friends, but no sharing feature is planned. It is treated as done outside the app (for example by screenshot). | Whole team | Open |
 | OQ-8 | Open question | Which one defined area of Alexandria is the study area. Until decided, the map starts at the city centre (31.2001, 29.9187). Recommendation: an area near the Faculty of Engineering campus, because test participants are students and the team can visit to verify venues. | Whole team | Open |
 | OQ-9 | Open question | Map wrapper licence: `react-leaflet` 5 is published under the Hippocratic License 2.1, not MIT. Default: keep react-leaflet 5. The alternative is plain Leaflet (see `tech-decisions.md`). | Shahd | Default: keep |
 | A-1 | Assumption | A task's best answer is the only venue meeting all stated constraints, or the venue with the highest match to the stated priorities. All best answers are provisional until checked against the seed data, and must be re-verified against the final 20 to 40 venue dataset before testing. | Mai | Provisional |
-| A-2 | Assumption | T-1, T-4 and T-5 depend on "open now" and on the time of day. The test time must be fixed (for example sessions held only between 5 PM and 7 PM, Africa/Cairo) or a test clock used, and the start point is a fixed point in the study area. | Whole team | Open |
+| A-2 | Assumption | T-1 and T-4 depend on "open now" and on the time of day. The test time must be fixed (for example sessions held only between 5 PM and 7 PM, Africa/Cairo) or a test clock used, and the start point is a fixed point in the study area. | Whole team | Open |
 | A-3 | Assumption | Three requirements were split into lettered sub-IDs without changing the original numbers: FR-2 (2a, 2b, 2c), FR-13 (13a, 13b), FR-19 (19a, 19b). | Mai | Team informed |
 | A-4 | Assumption | FR-18 (submit a crowd report) is Should and used by no task. It is verified by a demo at Milestone 3. FR-21 (sort results, Could) was added and is also used by no task. | Mai | Provisional |
 | A-5 | Assumption | Milestone split: Milestone 2 has FR-1 to FR-12, FR-15, FR-20 and FR-21; Milestone 3 has FR-13, FR-14 and FR-16 to FR-19. | Whole team | Provisional |
@@ -408,6 +411,7 @@ For Milestone 1, only 6 to 8 fictional seed venues exist. The curated dataset of
 | A-12 | Assumption | Categories (Cafe, Restaurant, Study space, Fast food, Dessert), amenities (Wi-Fi, Power outlets, Outdoor seating, Air conditioning, Parking, Wheelchair accessible, Group seating) and the spend range of each price level follow the frontend's shared conventions. Nada must confirm them for the database. The spend ranges live in one place so they are easy to change. | Mai and Nada | Provisional |
 | A-13 | Assumption | Identity fields (name, category, map location) have no label of their own. Everything else a user could rely on is in a labelled group (NFR-4). | Whole team | Provisional |
 | A-14 | Assumption | P-2 is a phone user, but the first test round is on a laptop. This weakens validity for T-4 to T-6 and is reported as a limitation. | Whole team | Open |
+| A-15 | Assumption | The 7 fictional development fixtures in the frontend and backend exist to exercise every UI state, so they may use any data-quality label (for example `simulated` addresses or `user_reported` crowd levels). They are not the testing dataset and do not have to satisfy the user tasks. The testing dataset and the final dataset follow the label rules in Section 1.4 and in `data-collection-template.md`. | Whole team | Provisional |
 
 ---
 

@@ -39,7 +39,7 @@ Database names use `snake_case`. The API and the frontend use the same names in 
 
 **"Group seating" means** seating that can take a group of four or more. Record it only when the team saw it or an authoritative source says so.
 
-**Opening hours after midnight.** A venue open from 22:00 to 01:00 is written as `opens_at = 22:00`, `closes_at = 01:00`, `is_closed = false` on the day it opens. A closing time earlier than the opening time means it closes the next day.
+**Opening hours after midnight.** A venue open from 22:00 to 01:00 is written as `opens_at = 22:00`, `closes_at = 01:00`, `is_closed = false` on the day it opens. A closing time earlier than the opening time means it closes the next day. Midnight is written `00:00`, never `24:00`.
 
 **Dates and times.** In the spreadsheet write dates as `YYYY-MM-DD`. The API returns timestamps in UTC (for example `2026-11-13T17:40:00Z`); opening hours stay in local Cairo time.
 
@@ -62,6 +62,8 @@ Each information group gets exactly one label per venue. The identity fields (na
 - `crowd`: `simulated`, `user_reported` or `unavailable`.
 
 **Important:** scripted or invented crowd data is always `simulated`. It is never labelled `user_reported`, because that label promises that a real user submitted it.
+
+**Development fixtures.** The fictional fixtures used while the apps are built may use any label (for example a `simulated` address) so that every screen state can be shown. The testing dataset and the final dataset follow the rules in this section.
 
 ---
 
@@ -110,7 +112,7 @@ Note on partly missing groups: one label covers a whole group. When some values 
 
 ## 6. Dataset requirements for the user tasks
 
-The six user tasks in `requirements.md` (Section 1.2) only work if the dataset has the right shape. Check these before testing. They apply to the 6 to 8 seed venues first and to the final dataset later.
+The six user tasks in `requirements.md` (Section 1.2) only work if the dataset has the right shape. Check these before testing. They apply to the testing dataset (6 to 8 venues first) and to the final dataset later. The 7 development fixtures in the frontend do not have to satisfy the tasks.
 
 | Needed for | What the data must contain |
 |---|---|
