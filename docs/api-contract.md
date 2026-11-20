@@ -1,9 +1,10 @@
 # Spotted API Contract
 
-**Owner:** Shahd (creates and maintains this file). Nada builds the backend to match it.
-**Source:** section 4 of `Spotted_Frontend_Decisions_and_Team_Handoff.md`. The frontend types in `frontend/src/types/venue.ts` are the code version of section 4.4.
+**Owner:** Mai (documents). Shahd owns the frontend types, Nada builds the backend to match this file.
+**Status:** Updated for Milestone 2 (20 Nov 2026). Matches section 5 of the Milestone 2 plan.
+**Source:** section 5 of the Milestone 2 plan (first written from section 4 of `Spotted_Frontend_Decisions_and_Team_Handoff.md`). The frontend types in `frontend/src/types/venue.ts` are the code version of section 4 below.
 
-**Changing the contract:** do not change a field name or shape alone. Open a pull request on this file and tell Shahd, because the frontend types depend on it.
+**Changing the contract:** do not change a field name or shape alone. Open a pull request on this file and tell Shahd and Nada, because the frontend types and the backend depend on it.
 
 **Shared conventions** (label spellings, crowd levels, time formats, weekday numbers, categories, amenities) are in section 2 of the handoff document and apply here.
 
@@ -21,7 +22,7 @@
   ```json
   { "error": { "code": "VALIDATION_ERROR", "message": "Human readable message", "details": [] } }
   ```
-  Codes: `VALIDATION_ERROR` (400 or 422), `UNAUTHORIZED` (401), `NOT_FOUND` (404), `CONFLICT` (409), `INTERNAL_ERROR` (500). The frontend shows `message` to the user, so write it for a user.
+  Codes: `VALIDATION_ERROR` (400 or 422), `UNAUTHORIZED` (401), `NOT_FOUND` (404), `CONFLICT` (409), `DATABASE_UNAVAILABLE` (503), `INTERNAL_ERROR` (500). The frontend shows `message` to the user, so write it for a user.
 - **Lists** use this envelope: `{ "data": [...], "total": 12, "limit": 50, "offset": 0, "meta": {} }`.
 - **Single objects** are returned directly, without an envelope.
 
