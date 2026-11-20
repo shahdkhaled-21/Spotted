@@ -1,6 +1,7 @@
 # Spotted: tech-decisions.md
 
-**Status:** Final version for Milestone 1 submission (14 Nov 2026).
+**Status:** Updated for Milestone 2 (20 Nov 2026). First version: Milestone 1 submission (14 Nov 2026).
+**Changes in Milestone 2:** password hashing changed from Argon2id to `bcryptjs` with cost 10 (Section 3); react-leaflet licence decision recorded (Section 5); licence table updated (Section 6).
 **Author:** Mai Khalifa Ibrahim Mohamed Draz (24010760)
 **Decision owners:** Nada (backend, database and everything behind the API), Shahd (map library, tiles, frontend and repository setup).
 
@@ -12,7 +13,7 @@ Scoring scale: 1 (poor) to 5 (excellent), total out of 25. The scores are the te
 | Database | PostgreSQL | Nada |
 | Query layer | `pg` (node-postgres) with plain SQL files | Nada |
 | Distance filtering | Haversine formula in the API code | Nada |
-| Password hashing | Argon2id | Nada |
+| Password hashing | `bcryptjs`, cost 10 | Nada |
 | Authentication | JWT sent as a bearer token (7-day expiry) | Nada |
 | Map library | Leaflet 1.9.x | Shahd |
 | Map wrapper | react-leaflet 5.x (see licence note) | Shahd |
@@ -71,7 +72,7 @@ The location score is equal because no backend framework does location queries b
 |---|---|---|---|---|
 | Query layer | `pg` (node-postgres) with plain SQL files for the schema, the seed data and the queries, and small typed functions in TypeScript | Prisma, Kysely | The database has few tables, the team already knows SQL, and there is no code generation step. Prisma needs a schema file and a generate step, which is extra setup on every machine for a short project, and its setup can change between major versions. | Types are written by hand; every query uses parameters (`$1`, `$2`), never string joining, to avoid SQL injection. |
 | Distance filtering | Haversine formula in the API code, after reading the venues from the database | PostGIS | The dataset is 20 to 40 venues, so computing distance in TypeScript is fast enough for NFR-3a and needs no extension. | If the dataset grows a lot, move the calculation into SQL or PostGIS. |
-| Password hashing | Argon2id with parameters at least OWASP's minimum set (19 MiB memory, 2 iterations, parallelism 1) | bcrypt (cost 12 or more) | OWASP's Password Storage Cheat Sheet lists Argon2id first, and bcrypt (cost 10 or more) as an acceptable alternative. NFR-5a asks for hashes only. | The Argon2 library has a native part that can fail to install on some machines. Test it on every machine early; if it fails, use bcrypt with cost 12. Passwords and hashes are never logged. |
+| Password hashing | `bcryptjs` (pure JavaScript implementation of bcrypt) with cost 10 | Argon2id (OWASP's first choice); native `bcrypt` | OWASP's Password Storage Cheat Sheet accepts bcrypt with cost 10 or more, and NFR-5a asks for hashes only. `bcryptjs` has no native part, so it installs on every team machine, including Windows, without a build step. Argon2id was the first choice in Milestone 1, but its native library can fail to install (the risk noted at that time), so the team switched. | bcrypt only uses the first 72 bytes of a password, and `bcryptjs` is slower than the native library (acceptable for a small user base). Cost 10 is the minimum OWASP accepts; raise it if login stays fast enough. Passwords and hashes are never logged. |
 | Authentication | JWT sent in the `Authorization: Bearer` header, expiry of 7 days (`JWT_EXPIRES_IN=7d`, as in the shared API contract), no refresh tokens (logging out means the frontend deletes the token) | Server sessions with a cookie | Simple for a separate frontend on another port, and the frontend can call the API with plain `fetch`. | A token kept in browser storage can be stolen if the site has an XSS bug, and the 7-day lifetime lengthens that window (acceptable for a coursework prototype). React escapes text by default and the code avoids `dangerouslySetInnerHTML`. The secret (`JWT_SECRET`) lives only in `.env`, which is git-ignored (NFR-5b). |
 
 The shared API contract (`docs/api-contract.md`) already specifies the bearer header, so the frontend and the backend agree on how login is used.
@@ -145,6 +146,8 @@ MapLibre and Google score higher on location features, but 20 to 40 pins need no
 
 **Pin Leaflet to the 1.9.x line.** react-leaflet 5 declares `leaflet ^1.9.0` as its peer, so Leaflet is not upgraded to a new major version unless react-leaflet declares support for it.
 
+**Decision (OQ-9):** keep react-leaflet 5.x for Milestone 2. This is the default in `requirements.md`; Shahd owns the choice and confirms it. The licence is recorded in Section 6.
+
 **Risks.**
 - **Licence:** react-leaflet 5 is published under the **Hippocratic License 2.1**, not MIT (the npm registry metadata lists `Hippocratic-2.1` for version 5.0.0, and its repository README says the same). This licence is not a standard permissive licence. It is acceptable for a coursework project, but it must be recorded, and the choice is open (OQ-9 in `requirements.md`). If the team prefers a permissive licence, it uses plain Leaflet (BSD-2-Clause) with a small `useLeafletMap` hook. This is a one-component change, because the map is isolated in `MapView`.
 - **Learning curve:** react-leaflet handles Leaflet objects outside React's normal rendering, so map state (selected pin, zoom) is controlled through the map instance. This is isolated in the single `MapView` component.
@@ -167,7 +170,7 @@ Mai checked every row below on 14 Nov 2026. The column "Where the licence is sta
 | Express | MIT | Keep the licence notice. | Yes | github.com/expressjs/express (LICENSE) | Mai, 14 Nov 2026 |
 | PostgreSQL | PostgreSQL Licence | Keep the copyright notice. | Yes | postgresql.org/about/licence | Mai, 14 Nov 2026 |
 | `pg` (node-postgres) | MIT | Keep the licence notice. | Yes | npmjs.com/package/pg | Mai, 14 Nov 2026 |
-| Argon2 library for Node (for example the `argon2` package) | MIT | Keep the licence notice. | Yes | the package page on npmjs.com | Mai, 14 Nov 2026 |
+| `bcryptjs` (password hashing; replaces the `argon2` package) | BSD-3-Clause (version 3.0.3, from its `package.json` and LICENSE file) | Keep the copyright notice and licence text in copies of the source or in documentation. | Yes | `node_modules/bcryptjs/package.json` and `LICENSE`, version 3.0.3 | Checked 20 Nov 2026 in a fresh install; re-check if the version in `package-lock.json` changes |
 | JWT library (for example the `jsonwebtoken` package) | MIT | Keep the licence notice. | Yes | the package page on npmjs.com | Mai, 14 Nov 2026 |
 | Vite, React, Tailwind CSS, react-router-dom | MIT | Keep the licence notices. | Yes | each project's repository or npm page | Mai, 14 Nov 2026 |
 | lucide-react | ISC | Keep the licence notice. | Yes | lucide.dev and the npm page | Mai, 14 Nov 2026 |
