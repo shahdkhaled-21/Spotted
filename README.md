@@ -2,32 +2,53 @@
 
 **Everything you need to know to choose where to go, in one place.**
 
-Spotted is a web app that helps people decide where to go (cafés, study spots, restaurants and similar places) by combining a map, useful information about places, filters and side-by-side comparison. Every piece of venue information is labelled with how far it can be trusted: **Verified, Estimated, User-reported, Simulated, or Not available**. Nothing is shown as live when it is not.
+Spotted is a web app that helps people decide where to go in Alexandria (cafés, quiet study spots, restaurants, and seaside venues) by combining an interactive map, verified venue dossiers, live crowd reports, smart filters, and head-to-head comparison.
+
+Every piece of venue information is explicitly labelled with how far it can be trusted: **Verified, Estimated, User-reported, Simulated, or Unavailable**. Nothing is shown as live unless freshly reported.
 
 Course project for Human Computer Interaction, Alexandria University, Faculty of Engineering.
 
 **Team:** Shahd Khaled, Nesma Ashraf, Nada Mohamed, Shams Alaa, Mai Khalifa
 
-## Folder layout
+---
+
+## Key Features
+
+- **🌐 Full Bilingual Experience (English & Arabic RTL):** Instant toggle between English and Arabic with complete RTL layout adaptation (logical Tailwind CSS utilities) across all pages, district names, amenities, and scorecard metrics.
+- **🌙 Dark Mode & Light Mode:** Accessible contrast with semantic slate tokens, dark-mode map tiles, and persistent preference.
+- **🗺️ Interactive Alexandria Leaflet Map:** Coastline overview with pin-to-card and card-to-pin navigation, GPS detection, and quick Alexandria district picker (Sidi Gaber, Stanley, Montaza, Smouha, Mansheya, Glim, Bahary).
+- **⚖️ Side-by-Side Comparison:** Compare up to 3 venues with goal filters (🎯 Quiet Study, ☕ Quick Coffee, 🌙 Late Night), value/study/vibe scorecards, and a differences-only amenities matrix.
+- **📑 Pocket Binder (Saved Places):** Sub-variant C responsive layout (scrollable cards feed on left + sticky map on right), private sticky notes, and one-click directions.
+- **👥 Community Live Crowd Reporting:** Multi-step crowd reporting modal with noise level indicators and Cairo time staleness tracking.
+- **⚡ Full-Stack Live Cloud Integration:** Express 5 + TypeScript backend connected to a cloud PostgreSQL database (Neon) with complete authentication (`/auth/login`, `/auth/register`, `/me`).
+
+---
+
+## Folder Layout
 
 ```
 spotted/
-├── README.md
-├── CONTRIBUTING.md        how we work (branches, pull requests, commits)
-├── .gitignore
-├── docs/                  requirements, tech decisions, API contract, ER diagram
-├── design/                wireframes
-├── frontend/              React + TypeScript app (Vite)
-└── backend/               API and database
+├── README.md                  # Project overview and quickstart
+├── CONTRIBUTING.md            # Git workflows and commit conventions
+├── .gitignore                 # Environment, dependency, and build ignores
+├── docs/                      # Requirements, tech decisions, API contract, ER diagram
+├── design/                    # Wireframes and UI design notes
+├── frontend/                  # React 19 + TypeScript app (Vite + Tailwind CSS v4)
+└── backend/                   # Express 5 + TypeScript API with PostgreSQL
 ```
+
+---
 
 ## Prerequisites
 
-- **Node.js 22 or newer** (check with `node -v`) and npm
-- **PostgreSQL 14 or newer**, running locally (the team uses PostgreSQL 18)
-- On Windows PowerShell, if `npm` is blocked, run once: `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned`
+- **Node.js 20 or newer** (check with `node -v`) and npm
+- **PostgreSQL 14 or newer** (or a free cloud database like [Neon](https://neon.tech/), [Supabase](https://supabase.com/), or [Render](https://render.com/))
+- On Windows PowerShell, if `npm` is blocked, run once:
+  `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned`
 
-## Run the frontend
+---
+
+## Run the Frontend
 
 ```bash
 cd frontend
@@ -36,53 +57,56 @@ cp .env.example .env
 npm run dev
 ```
 
-Open http://localhost:5173.
+Open [http://localhost:5173](http://localhost:5173).
 
-**Without the backend:** in `frontend/.env`, set `VITE_USE_MOCKS=true` and restart `npm run dev`. The app then uses 7 fictional venues built into the frontend, so you can work on screens before the API exists. Set it back to `false` to use the real backend (start it first).
+- **Backend connection:** When `VITE_USE_MOCKS=false` in `frontend/.env`, the frontend queries the live backend API at `http://localhost:4000/api`.
+- **Standalone mock mode:** Set `VITE_USE_MOCKS=true` to run completely offline using built-in mock fixtures without starting the backend.
 
-## Run the backend
+---
 
-Full instructions, the endpoint list and the troubleshooting table are in [`backend/README.md`](backend/README.md). In short:
+## Run the Backend
 
-1. Create an empty PostgreSQL database named `spotted` (in pgAdmin, or `psql -U postgres -c "CREATE DATABASE spotted;"`).
-2. Install and create the settings file:
+Detailed instructions and endpoint specifications are in [`backend/README.md`](backend/README.md). In short:
 
-```bash
-cd backend
-npm install
-cp .env.example .env
-```
+1. Setup environment file:
+   ```bash
+   cd backend
+   npm install
+   cp .env.example .env
+   ```
+2. Configure `backend/.env` with your PostgreSQL `DATABASE_URL` (local or cloud like Neon) and a random `JWT_SECRET`.
+3. Create tables and load seed data:
+   ```bash
+   npm run db:setup
+   ```
+4. Start the backend:
+   ```bash
+   npm run dev        # Runs on http://localhost:4000
+   ```
 
-3. Open `backend/.env` and set your PostgreSQL password inside `DATABASE_URL` and a long random `JWT_SECRET`. Generate one with:
+Check it works: [http://localhost:4000/api/health](http://localhost:4000/api/health) returns `{"status":"ok"}`.
 
-```bash
-node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
-```
+### Development Test Account
+- **Email:** `dev@spotted.example`
+- **Password:** `SpottedDev#2026`
 
-4. Create the tables, load the seed data and start the API:
+---
 
-```bash
-npm run db:setup     # drops and recreates all tables, then seeds them (development databases only)
-npm run dev          # http://localhost:4000
-```
+## Attribution & Data Integrity
 
-5. Check it works: open http://localhost:4000/health, which should show `{"status":"ok"}`. Run `npm test` for the automated tests (they need `db:setup` first).
+- Seed venue coordinates are accurately positioned on land along the Alexandria Corniche and key commercial districts.
+- Map tiles and data: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under ODbL, and © [CARTO](https://carto.com/attributions). Map attribution remains visible across all screen sizes and themes.
 
-Endpoints are described in [`backend/README.md`](backend/README.md) and [`docs/api-contract.md`](docs/api-contract.md).
+---
 
-## Data and attribution
+## Project Documentation
 
-- All venue data in the repository is **fictional development data**. It must be replaced by the real, team-collected dataset before user testing.
-- Do not copy venue details, photos or reviews from Google Maps or similar services.
-- Map tiles and data: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the ODbL. The attribution must always stay visible on the map.
-
-## Documents
-
-| Document | What it is |
+| Document | Description |
 |---|---|
-| [`CONTRIBUTING.md`](CONTRIBUTING.md) | Branches, pull requests, commit messages |
-| [`docs/api-contract.md`](docs/api-contract.md) | The API every part builds to |
-| `docs/requirements.md` | Personas, user tasks, requirements, evaluation plan (Mai) |
-| `docs/tech-decisions.md` | Technology choices with reasons (Mai) |
-| `docs/er-diagram.md` | Database schema diagram (Nada) |
-| `design/README.md` | Wireframes and design notes (Shams and Nesma) |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | Branching strategy, pull requests, and commit guidelines |
+| [`docs/api-contract.md`](docs/api-contract.md) | The REST API specification implemented across frontend and backend |
+| [`docs/requirements.md`](docs/requirements.md) | Personas, user journeys, functional requirements, and evaluation plan |
+| [`docs/tech-decisions.md`](docs/tech-decisions.md) | Architectural and technology choices with rationale |
+| [`docs/er-diagram.md`](docs/er-diagram.md) | Database schema and entity relationship diagrams |
+| [`backend/README.md`](backend/README.md) | Backend endpoints, database scripts, and deployment guide |
+| [`frontend/README.md`](frontend/README.md) | Frontend component architecture, theme/i18n engine, and routes |

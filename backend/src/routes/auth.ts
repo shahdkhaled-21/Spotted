@@ -15,7 +15,8 @@ const email = z
   .string()
   .trim()
   .toLowerCase()
-  .pipe(z.email('Enter a valid email address').max(254));
+  .email('Enter a valid email address')
+  .max(254);
 
 const registerSchema = z.object({
   name: z.string().trim().min(1, 'Name is required').max(100),

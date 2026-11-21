@@ -9,7 +9,17 @@ export function getToken(): string | null {
 
 export function setToken(token: string | null): void {
   if (token) localStorage.setItem(TOKEN_KEY, token)
-  else localStorage.removeItem(TOKEN_KEY)
+  else {
+    localStorage.removeItem(TOKEN_KEY)
+    try {
+      localStorage.removeItem('spotted_mock_current_user')
+    } catch {
+      // ignore
+    }
+  }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('auth-changed'))
+  }
 }
 
 // Every failed API call throws this, so screens handle errors in one way.

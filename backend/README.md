@@ -92,18 +92,19 @@ This account exists only in the seed data for development and tests. Do not use 
 
 ## 6. Endpoints
 
-| Method and path | Auth | Owner | Status |
+| Method and path | Auth | Status | Notes |
 |---|---|---|---|
-| `GET /health` | no | Person 5 | **complete** |
-| `GET /venues` | no | Person 5 | **complete** (see partial notes below) |
-| `GET /venues/:id` | no | Person 5 | **complete** |
-| `POST /auth/register` | no | Person 5 | **complete** |
-| `POST /auth/login` | no | Person 5 | **complete** |
-| `GET /me/saved-places`, `POST /me/saved-places`, `DELETE /me/saved-places/:venueId` | yes | Person 3 (Nesma) | **not in this delivery** |
-| `GET /me/comparisons`, `POST /me/comparisons` | yes | Person 3 (Nesma) | **not in this delivery** |
-| `GET /venues/:id/crowd-reports`, `POST /venues/:id/crowd-reports` | POST only | Person 3 (Nesma) | **not in this delivery** |
-
-For Person 3: the tables for all of the above already exist in `db/schema.sql`. `requireAuth(config.jwtSecret)` in `src/middleware/auth.ts` returns 401 for a missing, invalid or expired token and puts the user id in `res.locals.userId`. `src/app.ts` has a comment showing where to mount your routers. The error helpers (`badRequest`, `notFound`, `conflict`, `fromZod`) are in `src/errors.ts`.
+| `GET /health` | no | **complete** | Checks database and returns `{ status: "ok" }` |
+| `GET /categories` | no | **complete** | List of venue categories from database |
+| `GET /amenities` | no | **complete** | List of amenities from database |
+| `GET /venues` | no | **complete** | List venues with filtering (distance, openNow, category, price, amenities) |
+| `GET /venues/:id` | no | **complete** | Venue detail dossier with data-quality provenance |
+| `POST /auth/register` | no | **complete** | Registers user with bcrypt hash, returns JWT + profile |
+| `POST /auth/login` | no | **complete** | Verifies credentials, returns JWT + profile |
+| `GET /me` | yes | **complete** | Restores authenticated session on page load |
+| `GET /me/saved-places`, `POST /me/saved-places`, `DELETE /me/saved-places/:venueId` | yes | **complete** | Manages user saved places |
+| `GET /me/comparisons`, `POST /me/comparisons`, `DELETE /me/comparisons/:id` | yes | **complete** | Manages user saved comparisons |
+| `GET /venues/:id/crowd-reports`, `POST /venues/:id/crowd-reports` | POST only | **complete** | Community crowd reporting with staleness flag |
 
 ### `GET /health`
 

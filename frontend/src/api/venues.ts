@@ -48,3 +48,23 @@ export const getVenues = (query: VenueQuery = {}) =>
   request<ListResponse<VenueSummary>>(`/venues${toQueryString(query)}`)
 
 export const getVenue = (id: number) => request<VenueDetail>(`/venues/${id}`)
+
+export interface CreateCrowdReport {
+  level: 'quiet' | 'moderate' | 'busy'
+  noiseLevel?: 'whisper' | 'normal' | 'loud'
+  hasOutlets?: boolean | null
+  hasWifi?: boolean | null
+  note?: string
+}
+
+export const submitCrowdReport = (venueId: number, body: CreateCrowdReport) =>
+  request<{
+    id: number
+    level: 'quiet' | 'moderate' | 'busy'
+    reportedAt: string
+    quality: 'user_reported'
+    isStale: boolean
+  }>(`/venues/${venueId}/crowd-reports`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  })

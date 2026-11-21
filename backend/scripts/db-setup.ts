@@ -15,7 +15,16 @@ async function main() {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error('DATABASE_URL is not set. Copy .env.example to .env first.');
 
-  const pool = new Pool({ connectionString: url });
+  const isCloud =
+    url.includes('neon.tech') ||
+    url.includes('supabase.co') ||
+    url.includes('render.com') ||
+    url.includes('aivencloud.com') ||
+    url.includes('sslmode=require');
+  const pool = new Pool({
+    connectionString: url,
+    ssl: isCloud ? { rejectUnauthorized: false } : undefined,
+  });
   const read = (file: string) => readFileSync(path.resolve(__dirname, '..', 'db', file), 'utf8');
   try {
     await pool.query(read('schema.sql'));

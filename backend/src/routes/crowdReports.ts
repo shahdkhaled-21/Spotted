@@ -9,7 +9,7 @@ import type { RequestHandler } from "express";
 import type { Pool } from "pg";
 import { ApiError, asyncHandler } from "../lib/apiError";
 import { bodyObject, currentUser, positiveInt, toIsoUtc } from "../lib/http";
-import type { CrowdLevel, CrowdReport, ListResponse } from "../types/savedplaces&comparisons ";
+import type { CrowdLevel, CrowdReport, ListResponse } from "../types/savedplaces&comparisons";
 
 export interface CrowdDeps {
   pool: Pool;

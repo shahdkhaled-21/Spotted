@@ -1,20 +1,32 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
+import {
+  ArrowLeft,
+  MapPin,
+  Clock,
+  Coins,
+  Users,
+  Bookmark,
+  Share2,
+  Check,
+  Globe,
+  Phone,
+  AlertTriangle,
+  Navigation,
+} from 'lucide-react'
 import { ApiRequestError } from '../api/client'
 import { getVenue } from '../api/venues'
+import DataQualityBadge from '../components/DataQualityBadge'
 import EmptyState from '../components/EmptyState'
 import ErrorState from '../components/ErrorState'
-import InfoGroup from '../components/InfoGroup'
 import LoadingSkeleton from '../components/LoadingSkeleton'
-import type { Photo, VenueDetail } from '../types/venue'
-import { dayName, formatHours, formatPrice } from '../utils/format'
+import type { VenueDetail } from '../types/venue'
+import { dayName, formatHours, formatPrice, getGoogleMapsUrl } from '../utils/format'
 import { formatRelative } from '../utils/time'
+import { isSaved as checkIsSaved, toggleSave } from '../utils/savedStorage'
+import CrowdReportModal from '../components/CrowdReportModal'
+import { useThemeLanguage, translateAmenity, translateCategory } from '../context/ThemeLanguageContext'
 
-const PLACEHOLDER_SRC = '/placeholder-venue.svg' // lives in frontend/public/
-const CROWD_TEXT = { quiet: 'Quiet', moderate: 'Moderate', busy: 'Busy' }
-
-// The result is stored with the id it belongs to, so the page is "loading"
-// whenever the URL's id differs from the id of the data it holds.
 interface Result {
   id: number
   venue: VenueDetail | null
@@ -22,70 +34,83 @@ interface Result {
   notFound: boolean
 }
 
-// Weekday (0 = Sunday) in Cairo, whatever time zone the browser is in.
-function cairoWeekday(now: Date = new Date()): number {
-  const name = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Africa/Cairo',
-    weekday: 'short',
-  }).format(now)
-  return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(name)
-}
-
-// "Now" wording is only used when the hours are verified.
-function openNowText(venue: VenueDetail): string {
-  if (venue.openNow === null) return "Can't tell if it is open"
-  const sure = venue.openingHours.quality === 'verified'
-  if (venue.openNow) return sure ? 'Open now' : 'Likely open'
-  return sure ? 'Closed now' : 'Likely closed'
-}
-
-function PhotoImage({ photo, name, className }: { photo: Photo; name: string; className: string }) {
-  const [failed, setFailed] = useState(false)
-  if (failed) return null
+function openNowBadge(venue: VenueDetail, t: (k: any) => string) {
+  if (venue.openNow === null) {
+    return (
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+        {t('hoursUnavailable')}
+      </span>
+    )
+  }
+  if (venue.openNow) {
+    return (
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+        <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+        {t('openNow')}
+      </span>
+    )
+  }
   return (
-    <img
-      src={photo.url}
-      alt={photo.caption ?? `Photo of ${name}`}
-      loading="lazy"
-      onError={() => setFailed(true)}
-      className={className}
-    />
-  )
-}
-
-function Hero({ venue }: { venue: VenueDetail }) {
-  const first = venue.photos.value?.[0] ?? null
-  const [failed, setFailed] = useState(false)
-  const showReal = first !== null && !failed
-
-  return (
-    <figure className="overflow-hidden rounded-2xl bg-gray-100 ring-1 ring-gray-200">
-      <img
-        src={showReal ? first.url : PLACEHOLDER_SRC}
-        alt={showReal ? (first.caption ?? `Photo of ${venue.name}`) : ''}
-        onError={() => setFailed(true)}
-        className="aspect-video w-full object-cover"
-      />
-      {!showReal && (
-        <figcaption className="px-4 py-2 text-sm text-gray-700">
-          Photos are not available for this place.
-        </figcaption>
-      )}
-    </figure>
+    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+      <span className="w-2 h-2 rounded-full bg-slate-400" />
+      {t('closed')}
+    </span>
   )
 }
 
 export default function PlaceProfilePage() {
+  const { t, language, isRtl } = useThemeLanguage()
   const id = Number(useParams().id)
   const location = useLocation()
   const [result, setResult] = useState<Result | null>(null)
   const [attempt, setAttempt] = useState(0)
+  const [isSaved, setIsSaved] = useState(() => checkIsSaved(id))
+  const [copied, setCopied] = useState(false)
+  const [reportModalOpen, setReportModalOpen] = useState(false)
 
   // Explore passes its URL (with the filters) as link state: <Link state={{ from }}>.
   // Without it, the button goes to plain Explore.
   const from = (location.state as { from?: string } | null)?.from ?? '/'
 
   const invalidId = !Number.isInteger(id) || id < 1
+
+  const handleCrowdReportSuccess = (report: {
+    level: 'quiet' | 'moderate' | 'busy'
+    reportedAt: string
+  }) => {
+    setResult((prev) => {
+      if (!prev || !prev.venue) return prev
+      return {
+        ...prev,
+        venue: {
+          ...prev.venue,
+          crowd: {
+            value: {
+              level: report.level,
+              reportedAt: report.reportedAt,
+              isStale: false,
+            },
+            quality: 'user_reported',
+            updatedAt: report.reportedAt,
+            sourceNote: 'Reported by you just now',
+          },
+        },
+      }
+    })
+  }
+
+  const handleShare = () => {
+    navigator.clipboard?.writeText(window.location.href)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+  }
+
+  useEffect(() => {
+    setIsSaved(checkIsSaved(id))
+    const handleSavedChange = () => setIsSaved(checkIsSaved(id))
+    window.addEventListener('saved-updated', handleSavedChange)
+    return () => window.removeEventListener('saved-updated', handleSavedChange)
+  }, [id])
 
   useEffect(() => {
     if (invalidId) return
@@ -120,14 +145,7 @@ export default function PlaceProfilePage() {
     setAttempt((a) => a + 1)
   }
 
-  const backLink = (
-    <Link
-      to={from}
-      className="inline-flex min-h-11 items-center rounded text-sm font-medium text-green-800 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700"
-    >
-      Back to results
-    </Link>
-  )
+  const loading = !invalidId && result?.id !== id
 
   const notFoundState = (
     <EmptyState
@@ -137,19 +155,64 @@ export default function PlaceProfilePage() {
     />
   )
 
-  const loading = !invalidId && result?.id !== id
-  const today = cairoWeekday()
-
   return (
-    <div className="mx-auto max-w-3xl">
-      {backLink}
+    <div className="max-w-6xl mx-auto space-y-6 pb-20 font-sans">
+      {/* Top Navigation & Breadcrumb */}
+      <div className="flex items-center justify-between">
+        <Link
+          to={from}
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors bg-white dark:bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 shadow-2xs"
+        >
+          <ArrowLeft className="w-3.5 h-3.5 rtl:rotate-180" />
+          {t('backToDirectory')}
+        </Link>
 
+        {venue && (
+          <div className="flex items-center gap-2">
+            <a
+              href={getGoogleMapsUrl(venue.location.latitude, venue.location.longitude, venue.name)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-700 hover:bg-indigo-800 text-white shadow-2xs transition-colors"
+            >
+              <Navigation className="w-3.5 h-3.5" />
+              {t('directions')}
+            </a>
+            <button
+              onClick={() => {
+                const res = toggleSave(id)
+                setIsSaved(res.isSaved)
+              }}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition-all ${
+                isSaved
+                  ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800 shadow-2xs'
+                  : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+              }`}
+            >
+              <Bookmark className={`w-3.5 h-3.5 ${isSaved ? 'fill-indigo-600 text-indigo-600' : ''}`} />
+              {isSaved ? t('savedInList') : t('savePlace')}
+            </button>
+            <button
+              onClick={handleShare}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+            >
+              <Share2 className="w-3.5 h-3.5" />
+              {copied ? (isRtl ? 'تم نسخ الرابط!' : 'Link Copied!') : (isRtl ? 'مشاركة' : 'Share')}
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Invalid ID */}
       {invalidId && notFoundState}
 
+      {/* Loading */}
       {loading && <LoadingSkeleton variant="profile" label="Loading place" className="mt-2" />}
 
+      {/* Not Found */}
       {!loading && result?.notFound && notFoundState}
 
+      {/* Error with retry */}
       {!loading && result?.error && !result.notFound && (
         <ErrorState
           title="We could not load this place"
@@ -159,156 +222,248 @@ export default function PlaceProfilePage() {
         />
       )}
 
+      {/* Main Content */}
       {!loading && venue && (
-        <article className="mt-2 flex flex-col gap-4">
-          <Hero venue={venue} />
-
-          <header>
-            <h1 className="text-2xl font-bold text-gray-900">{venue.name}</h1>
-            <p className="mt-1 flex flex-wrap items-center gap-2 text-gray-700">
-              <span>{venue.category}</span>
-              <span
-                className={`rounded-full border px-2.5 py-0.5 text-sm font-medium ${
-                  venue.openNow === null
-                    ? 'border-gray-300 bg-gray-50 text-gray-700'
-                    : venue.openNow
-                      ? 'border-green-700 bg-green-50 text-green-900'
-                      : 'border-gray-500 bg-white text-gray-800'
-                }`}
-              >
-                {openNowText(venue)}
-              </span>
-            </p>
-            {venue.description && <p className="mt-2 text-gray-800">{venue.description}</p>}
-          </header>
-
-          <div>
-            <InfoGroup
-              title="Crowd"
-              group={venue.crowd}
-              render={(c) => (
-                <div>
-                  <p>
-                    {CROWD_TEXT[c.level]} · reported {formatRelative(c.reportedAt)}
-                    {c.isStale && (
-                      <span className="ml-2 rounded border border-red-800 bg-red-50 px-2 py-0.5 text-sm font-medium text-red-900">
-                        Out of date
-                      </span>
-                    )}
-                  </p>
-                  {c.isStale && (
-                    <p className="mt-1 text-sm text-gray-600">
-                      This report is old and may no longer match the place today.
-                    </p>
-                  )}
-                </div>
-              )}
-            />
-
-            <InfoGroup title="Address" group={venue.address} render={(a) => <p>{a}</p>} />
-
-            <InfoGroup
-              title="Opening hours"
-              group={venue.openingHours}
-              render={(hours) => (
-                <table className="w-full max-w-sm border-collapse text-left">
-                  <caption className="sr-only">Opening hours by day, Cairo time</caption>
-                  <tbody>
-                    {hours.map((h) => {
-                      const isToday = h.weekday === today
-                      return (
-                        <tr
-                          key={h.weekday}
-                          className={isToday ? 'bg-green-50 font-semibold text-gray-900' : ''}
-                          aria-current={isToday ? 'date' : undefined}
-                        >
-                          <th scope="row" className="py-1 pr-3 pl-1 font-[inherit]">
-                            {dayName(h.weekday)}
-                            {isToday && <span className="ml-1 text-sm font-medium">(today)</span>}
-                          </th>
-                          <td className="py-1 pr-1">{formatHours(h)}</td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
-              )}
-            />
-
-            <InfoGroup title="Prices" group={venue.prices} render={(p) => <p>{formatPrice(p)}</p>} />
-
-            <InfoGroup
-              title="Amenities"
-              group={venue.amenities}
-              render={(list) =>
-                list.length > 0 ? (
-                  <ul className="flex flex-wrap gap-2">
-                    {list.map((a) => (
-                      <li
-                        key={a}
-                        className="rounded-full border border-gray-300 bg-white px-3 py-1 text-sm text-gray-800"
-                      >
-                        {a}
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p>No amenities listed</p>
-                )
-              }
-            />
-
-            <InfoGroup
-              title="Contact"
-              group={venue.contact}
-              render={(c) => (
-                <p className="flex flex-wrap items-center gap-x-3">
-                  {c.phone ? (
-                    <a
-                      href={`tel:${c.phone.replace(/\s+/g, '')}`}
-                      className="inline-flex min-h-11 items-center text-green-800 underline"
-                    >
-                      {c.phone}
-                    </a>
-                  ) : (
-                    <span>No phone listed</span>
-                  )}
-                  {c.website && (
-                    <a
-                      href={c.website}
-                      rel="noopener noreferrer"
-                      className="inline-flex min-h-11 items-center text-green-800 underline"
-                    >
-                      Website
-                    </a>
-                  )}
+        <article className="space-y-6">
+          {/* Header Title Banner */}
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 p-6 shadow-xs flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <span className="text-xs font-mono font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/60 px-2 py-0.5 rounded">
+                  {translateCategory(venue.category, language)}
+                </span>
+                {openNowBadge(venue, t)}
+              </div>
+              <h1 className="text-3xl font-black text-slate-900 dark:text-slate-100 tracking-tight">{venue.name}</h1>
+              {venue.address.value && (
+                <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5 mt-1.5">
+                  <MapPin className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                  <span>{venue.address.value}</span>
+                  <DataQualityBadge label={venue.address.quality} size="compact" />
                 </p>
               )}
-            />
+            </div>
+            <div className="text-start md:text-end shrink-0">
+              <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 block font-bold">
+                {isRtl ? 'حي الإسكندرية' : 'Alexandria District'}
+              </span>
+              <span className="text-xs font-bold text-slate-700 dark:text-slate-300 font-mono">
+                {venue.location.latitude.toFixed(3)}°N, {venue.location.longitude.toFixed(3)}°E
+              </span>
+            </div>
+          </div>
 
-            <InfoGroup
-              title="Photos"
-              group={venue.photos}
-              render={(photos) =>
-                photos.length > 0 ? (
-                  <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                    {photos.map((photo) => (
-                      <li key={photo.url}>
-                        <PhotoImage
-                          photo={photo}
-                          name={venue.name}
-                          className="aspect-square w-full rounded-lg object-cover"
-                        />
-                      </li>
+          {/* 2-Column Structured Civic Dossier Grid */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* Left 7 Columns: Gallery, Narrative, Amenities */}
+            <div className="lg:col-span-7 space-y-6">
+              {/* Photo Showcase */}
+              {venue.photos.value && venue.photos.value.length > 0 ? (
+                <div className="aspect-video w-full rounded-xl bg-slate-100 dark:bg-slate-800 overflow-hidden border border-slate-200/90 dark:border-slate-800 shadow-xs relative">
+                  <img
+                    src={venue.photos.value[0].url}
+                    alt={venue.photos.value[0].caption ?? venue.name}
+                    className="w-full h-full object-cover"
+                  />
+                  <div className="absolute bottom-3 end-3 bg-slate-950/70 backdrop-blur-xs text-white text-[11px] font-mono px-2.5 py-1 rounded-md">
+                    {venue.photos.value.length} {venue.photos.value.length === 1 ? t('photoSingular') : t('photoPlural')}
+                  </div>
+                </div>
+              ) : (
+                <div className="aspect-video w-full rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/90 dark:border-slate-800 flex flex-col items-center justify-center text-slate-400 text-xs font-mono">
+                  {t('noVerifiedPhotos')}
+                </div>
+              )}
+
+              {/* Description */}
+              {venue.description && (
+                <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 p-5 shadow-xs space-y-2">
+                  <span className="text-[11px] font-mono uppercase tracking-wider text-slate-400 font-bold block">
+                    {t('aboutThisVenue')}
+                  </span>
+                  <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">{venue.description}</p>
+                </div>
+              )}
+
+              {/* Amenities Breakdown */}
+              <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 p-5 shadow-xs space-y-3">
+                <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
+                  <span className="text-[11px] font-mono uppercase tracking-wider text-slate-400 font-bold">
+                    {t('featuresAndAmenities')}
+                  </span>
+                  <DataQualityBadge label={venue.amenities.quality} size="compact" />
+                </div>
+                {venue.amenities.value && venue.amenities.value.length > 0 ? (
+                  <div className="flex flex-wrap gap-2">
+                    {venue.amenities.value.map((amenity) => (
+                      <span
+                        key={amenity}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 rounded-lg text-xs font-semibold text-slate-800 dark:text-slate-200"
+                      >
+                        <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                        <span>{translateAmenity(amenity, language)}</span>
+                      </span>
                     ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-slate-400 italic">{t('noAmenitiesDocumented')}</p>
+                )}
+              </div>
+
+              {/* Contact Information */}
+              <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 p-5 shadow-xs space-y-3">
+                <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
+                  <span className="text-[11px] font-mono uppercase tracking-wider text-slate-400 font-bold">
+                    {t('directContact')}
+                  </span>
+                  <DataQualityBadge label={venue.contact.quality} size="compact" />
+                </div>
+                <div className="flex flex-wrap gap-4 text-xs font-medium text-slate-700 dark:text-slate-300">
+                  {venue.contact.value?.phone ? (
+                    <a
+                      href={`tel:${venue.contact.value.phone}`}
+                      className="inline-flex items-center gap-1.5 text-slate-800 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-400"
+                    >
+                      <Phone className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                      {venue.contact.value.phone}
+                    </a>
+                  ) : (
+                    <span className="text-slate-400">{t('noPhoneListed')}</span>
+                  )}
+                  {venue.contact.value?.website && (
+                    <a
+                      href={venue.contact.value.website}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-indigo-700 dark:text-indigo-400 hover:underline font-semibold"
+                    >
+                      <Globe className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                      {t('officialWebsite')}
+                    </a>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Right 5 Columns: Trust & Operational Rail (Sticky on desktop) */}
+            <div className="lg:col-span-5 space-y-4 lg:sticky lg:top-20">
+              {/* Live Crowd Card */}
+              <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 p-5 shadow-xs space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-mono uppercase font-bold text-slate-400 flex items-center gap-1.5">
+                    <Users className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" /> {t('liveCrowdLevel')}
+                  </span>
+                  <DataQualityBadge
+                    label={venue.crowd.quality}
+                    updatedAt={venue.crowd.updatedAt}
+                    sourceNote={venue.crowd.sourceNote}
+                    size="compact"
+                  />
+                </div>
+
+                {venue.crowd.value ? (
+                  <div className="space-y-1">
+                    <div className="flex items-baseline gap-2">
+                      <span className="text-2xl font-black text-slate-900 dark:text-slate-100 capitalize">
+                        {venue.crowd.value.level === 'quiet'
+                          ? t('crowdQuiet')
+                          : venue.crowd.value.level === 'moderate'
+                          ? t('crowdModerate')
+                          : t('crowdBusy')}
+                      </span>
+                      {venue.crowd.value.isStale && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                          <AlertTriangle className="w-3 h-3 text-amber-600" />
+                          {t('outOfDate')}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 font-mono">
+                      {t('reported')} {formatRelative(venue.crowd.value.reportedAt, undefined, isRtl)}
+                    </p>
+                  </div>
+                ) : (
+                  <p className="text-xs text-slate-400">{t('noRecentReport')}</p>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setReportModalOpen(true)}
+                  className="w-full py-2 bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-800 dark:text-indigo-300 text-xs font-bold rounded-lg border border-indigo-200/80 dark:border-indigo-800 transition-colors shadow-2xs cursor-pointer active:scale-98"
+                >
+                  {t('submitLiveCrowdReport')}
+                </button>
+              </div>
+
+              {/* Opening Hours Schedule */}
+              <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 p-5 shadow-xs space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-mono uppercase font-bold text-slate-400 flex items-center gap-1.5">
+                    <Clock className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" /> {t('weeklySchedule')}
+                  </span>
+                  <DataQualityBadge
+                    label={venue.openingHours.quality}
+                    updatedAt={venue.openingHours.updatedAt}
+                    sourceNote={venue.openingHours.sourceNote}
+                    size="compact"
+                  />
+                </div>
+
+                {venue.openingHours.value ? (
+                  <ul className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+                    {venue.openingHours.value.map((h) => {
+                      const today = new Date().getDay() === h.weekday
+                      return (
+                        <li
+                          key={h.weekday}
+                          className={`py-2 flex items-center justify-between ${
+                            today ? 'font-bold text-indigo-900 dark:text-indigo-200 bg-indigo-50/50 dark:bg-indigo-950/40 -mx-2 px-2 rounded' : 'text-slate-700 dark:text-slate-300'
+                          }`}
+                        >
+                          <span>{dayName(h.weekday, isRtl)}</span>
+                          <span className="font-mono text-slate-600 dark:text-slate-400">{formatHours(h, isRtl)}</span>
+                        </li>
+                      )
+                    })}
                   </ul>
                 ) : (
-                  <p>No photos yet</p>
-                )
-              }
-            />
+                  <p className="text-xs text-slate-400 italic">{t('operatingScheduleNotListed')}</p>
+                )}
+              </div>
+
+              {/* Price Range Breakdown */}
+              <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 p-5 shadow-xs space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-mono uppercase font-bold text-slate-400 flex items-center gap-1.5">
+                    <Coins className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" /> {t('priceGuide')}
+                  </span>
+                  <DataQualityBadge
+                    label={venue.prices.quality}
+                    updatedAt={venue.prices.updatedAt}
+                    sourceNote={venue.prices.sourceNote}
+                    size="compact"
+                  />
+                </div>
+                <div className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                  {venue.prices.value ? formatPrice(venue.prices.value, isRtl) : t('priceNotAvailable')}
+                </div>
+                {venue.prices.sourceNote && (
+                  <p className="text-[11px] font-mono text-slate-400">{venue.prices.sourceNote}</p>
+                )}
+              </div>
+            </div>
           </div>
         </article>
+      )}
+
+      {venue && (
+        <CrowdReportModal
+          venueId={venue.id}
+          venueName={venue.name}
+          isOpen={reportModalOpen}
+          onClose={() => setReportModalOpen(false)}
+          onSuccess={handleCrowdReportSuccess}
+        />
       )}
     </div>
   )

@@ -80,12 +80,89 @@ export async function mockRequest<T>(path: string, options: RequestInit = {}): P
     if (pathname === '/categories') return named(CATEGORIES) as T
     if (pathname === '/amenities') return named(AMENITIES) as T
     if (pathname === '/venues') return listVenues(parseVenueQuery(params)) as T
+    if (pathname === '/me') {
+      const token = localStorage.getItem('spotted_token')
+      if (!token) throw new ApiRequestError(401, 'UNAUTHORIZED', 'Not authenticated.')
+      try {
+        const savedUser = localStorage.getItem('spotted_mock_current_user')
+        if (savedUser) return JSON.parse(savedUser) as T
+      } catch {
+        // fallback
+      }
+      return { id: 1, name: 'Alexandria Scout', email: 'scout@spotted.eg' } as T
+    }
 
     const match = pathname.match(/^\/venues\/(\d+)$/)
     if (match) {
       const venue = MOCK_VENUES.find((v) => v.id === Number(match[1]))
       if (!venue) throw new ApiRequestError(404, 'NOT_FOUND', 'Venue not found.')
       return toDetail(venue) as T
+    }
+  }
+
+  if (method === 'POST') {
+    if (pathname === '/auth/login') {
+      const body = options.body ? JSON.parse(options.body as string) : {}
+      if (!body.email || !body.password) {
+        throw new ApiRequestError(400, 'VALIDATION_ERROR', 'Email and password are required.')
+      }
+      const rawName = body.email.split('@')[0].replace(/[._]/g, ' ')
+      const name = rawName.charAt(0).toUpperCase() + rawName.slice(1)
+      const user = { id: 1, name, email: body.email }
+      try {
+        localStorage.setItem('spotted_mock_current_user', JSON.stringify(user))
+      } catch {
+        // ignore
+      }
+      return {
+        token: 'mock-jwt-token-alexandria',
+        user,
+      } as T
+    }
+
+    if (pathname === '/auth/register') {
+      const body = options.body ? JSON.parse(options.body as string) : {}
+      if (!body.email || !body.password || !body.name) {
+        throw new ApiRequestError(400, 'VALIDATION_ERROR', 'Name, email, and password are required.')
+      }
+      const user = { id: 1, name: body.name, email: body.email }
+      try {
+        localStorage.setItem('spotted_mock_current_user', JSON.stringify(user))
+      } catch {
+        // ignore
+      }
+      return {
+        token: 'mock-jwt-token-alexandria',
+        user,
+      } as T
+    }
+
+    const crowdMatch = pathname.match(/^\/venues\/(\d+)\/crowd-reports$/)
+    if (crowdMatch) {
+      const venueId = Number(crowdMatch[1])
+      const body = options.body ? JSON.parse(options.body as string) : {}
+      const now = new Date().toISOString()
+      const report = {
+        level: body.level || 'moderate',
+        reportedAt: now,
+      }
+
+      try {
+        const raw = localStorage.getItem('spotted_mock_crowd_reports')
+        const current = raw ? JSON.parse(raw) : {}
+        current[venueId] = report
+        localStorage.setItem('spotted_mock_crowd_reports', JSON.stringify(current))
+      } catch {
+        // ignore
+      }
+
+      return {
+        id: Date.now(),
+        level: report.level,
+        reportedAt: now,
+        quality: 'user_reported',
+        isStale: false,
+      } as T
     }
   }
 

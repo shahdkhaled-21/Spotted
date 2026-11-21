@@ -19,6 +19,7 @@ export function requireAuth(jwtSecret: string) {
       const userId = Number(sub);
       if (!Number.isInteger(userId)) throw new Error('bad subject');
       res.locals.userId = userId;
+      (req as any).user = { id: userId };
       next();
     } catch {
       next(unauthorized('Invalid or expired token'));

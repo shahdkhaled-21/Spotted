@@ -35,6 +35,16 @@ export function createMeRouter({ pool, requireAuth, getVenueSummaries }: MeDeps)
     return (rowCount ?? 0) > 0;
   }
 
+  // ---------- current user profile (GET /me) ----------
+  router.get("/", asyncHandler(async (req, res) => {
+    const { id: userId } = currentUser(req);
+    const { rows } = await pool.query("SELECT id, name, email FROM users WHERE id = $1", [userId]);
+    if (rows.length === 0) {
+      throw new ApiError(404, "NOT_FOUND", "User not found.");
+    }
+    res.status(200).json(rows[0]);
+  }));
+
   // ---------- saved places ----------
 
   router.get("/saved-places", asyncHandler(async (req, res) => {

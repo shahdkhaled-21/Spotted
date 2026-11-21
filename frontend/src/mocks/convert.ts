@@ -1,14 +1,45 @@
-import type { VenueDetail, VenueSummary } from '../types/venue'
+import type { VenueDetail, VenueSummary, CrowdLevel } from '../types/venue'
 import { computeOpenNow } from './openNow'
 import type { MockVenue } from './venues'
 
-// Full venue for the place profile and compare page: adds the computed openNow.
+export function getMockCrowdOverrides(): Record<number, { level: CrowdLevel; reportedAt: string }> {
+  try {
+    const raw = localStorage.getItem('spotted_mock_crowd_reports')
+    return raw ? JSON.parse(raw) : {}
+  } catch {
+    return {}
+  }
+}
+
+// Full venue for the place profile and compare page: adds the computed openNow and mock overrides.
 export function toDetail(v: MockVenue): VenueDetail {
-  return { ...v, openNow: computeOpenNow(v.openingHours.value) }
+  const overrides = getMockCrowdOverrides()
+  const customCrowd = overrides[v.id]
+  const crowd = customCrowd
+    ? {
+        value: { level: customCrowd.level, reportedAt: customCrowd.reportedAt, isStale: false },
+        quality: 'user_reported' as const,
+        updatedAt: customCrowd.reportedAt,
+        sourceNote: 'Reported by you',
+      }
+    : v.crowd
+
+  return { ...v, crowd, openNow: computeOpenNow(v.openingHours.value) }
 }
 
 // Short version for lists, saved places and comparisons.
 export function toSummary(v: MockVenue, distanceKm?: number): VenueSummary {
+  const overrides = getMockCrowdOverrides()
+  const customCrowd = overrides[v.id]
+  const crowd = customCrowd
+    ? {
+        value: { level: customCrowd.level, reportedAt: customCrowd.reportedAt, isStale: false },
+        quality: 'user_reported' as const,
+        updatedAt: customCrowd.reportedAt,
+        sourceNote: 'Reported by you',
+      }
+    : v.crowd
+
   return {
     id: v.id,
     name: v.name,
@@ -20,7 +51,7 @@ export function toSummary(v: MockVenue, distanceKm?: number): VenueSummary {
     priceLevel: v.prices.value?.level ?? null,
     priceQuality: v.prices.quality,
     primaryPhotoUrl: v.photos.value?.[0]?.url ?? null,
-    crowd: v.crowd,
+    crowd,
   }
 }
 
