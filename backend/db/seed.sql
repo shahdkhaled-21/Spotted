@@ -28,12 +28,15 @@ INSERT INTO users (id, name, email, password_hash) VALUES
  '$2b$10$GrdHIbkQkn5G.rwXMIMd/.eQHM1BGZCQhMIQYa0yEfvdS9ioMcWdK');
 
 -- ---------- categories and amenities --------------------------------
+-- The five project categories (the filter panel loads them from GET /api/categories).
+-- Only Cafe, Restaurant and Study space have placeholder venues.
 INSERT INTO categories (id, name) VALUES
-(1, 'Cafe'), (2, 'Restaurant'), (3, 'Study space');
+(1, 'Cafe'), (2, 'Restaurant'), (3, 'Study space'), (4, 'Fast food'), (5, 'Dessert');
 
 INSERT INTO amenities (id, name) VALUES
 (1, 'Wi-Fi'), (2, 'Power outlets'), (3, 'Air conditioning'), (4, 'Quiet zone'),
-(5, 'Outdoor seating'), (6, 'Parking'), (7, 'Pet friendly'), (8, 'Sea view');
+(5, 'Outdoor seating'), (6, 'Parking'), (7, 'Pet friendly'), (8, 'Sea view'),
+(9, 'Wheelchair accessible'), (10, 'Group seating');
 
 -- ---------- venues ---------------------------------------------------
 -- V6 has no known price (price_level NULL, prices = unavailable).
@@ -42,30 +45,30 @@ INSERT INTO venues
     (id, name, category_id, description, address, latitude, longitude,
      phone, website, price_level, price_min_egp, price_max_egp)
 VALUES
-(1, 'Example Cafe 1 (fictional)', 1, 'Classic Alexandria seaside cafe with Mediterranean views, high-speed Wi-Fi, and historic charm.',
-    'Corniche Road, Sidi Gaber, Alexandria', 31.2185, 29.9415,
-    '+20 3 487 2341', 'https://spotted.alex/venue-1', 2, 50, 140),
-(2, 'Example Study Space 2 (fictional)', 3, 'Spacious quiet space for remote work and study with power outlets at every desk.',
-    'Fouad Street, Downtown, Alexandria', 31.1985, 29.9040,
-    '+20 3 486 9872', 'https://spotted.alex/venue-2', 1, 30, 90),
-(3, 'Example Restaurant 3 (fictional)', 2, 'Authentic Mediterranean seafood and dining with open-air terrace in the historic quarter.',
-    'Tahrir Square, Mansheya, Alexandria', 31.1970, 29.8950,
-    '+20 3 480 1209', 'https://spotted.alex/venue-3', 3, 150, 400),
-(4, 'Example Cafe 4 (fictional)', 1, 'Seaside cafe located on the iconic Corniche with outdoor breeze and sunset views.',
-    'Al Montazah Corniche Promenade, Alexandria', 31.2825, 30.0130,
-    NULL, NULL, 2, 70, 180),
-(5, 'Example Study Space 5 (fictional)', 3, 'Modern co-working and meeting hub equipped with fiber-optic internet and espresso bar.',
-    'Victor Emmanuel Sq, Smouha, Alexandria', 31.2135, 29.9485,
-    '+20 3 429 8810', 'https://spotted.alex/venue-5', 1, 60, 150),
-(6, 'Example Restaurant 6 (fictional)', 2, 'Family-friendly coastal dining with expansive sea panoramas and Mediterranean specialties.',
-    'Glim Beach Promenade, Alexandria', 31.2420, 29.9660,
-    '+20 3 583 4402', 'https://spotted.alex/venue-6', 3, 120, 300),
-(7, 'Example Cafe 7 (fictional)', 1, 'Specialty coffee roastery overlooking Stanley Bay and bridge with terrace seating.',
-    'Stanley Bay Promenade, Alexandria', 31.2335, 29.9495,
-    '+20 3 546 7731', 'https://spotted.alex/venue-7', 4, 150, 350),
-(8, 'Example Late-night Cafe 8 (fictional)', 1, 'Late-night harbor-side cafe near the Citadel with fresh pastries and sea breeze.',
-    'Qaitbay Citadel Way, Bahary, Alexandria', 31.2125, 29.8850,
-    '+20 3 480 3391', 'https://spotted.alex/venue-8', 2, 80, 220);
+(1, 'Example Cafe 1 (fictional)', 1, 'Placeholder description. Not a real venue.',
+    'Example Street 1, Smouha, Alexandria (placeholder)', 31.2150, 29.9440,
+    '+20 000 000 0001', 'https://example.com/venue-1', 2, 60, 150),
+(2, 'Example Study Space 2 (fictional)', 3, 'Placeholder description. Not a real venue.',
+    'Example Street 2, Sidi Gaber, Alexandria (placeholder)', 31.2205, 29.9420,
+    '+20 000 000 0002', 'https://example.com/venue-2', 1, 20, 60),
+(3, 'Example Restaurant 3 (fictional)', 2, 'Placeholder description. Not a real venue.',
+    'Example Street 3, Mansheya, Alexandria (placeholder)', 31.1990, 29.8900,
+    '+20 000 000 0003', 'https://example.com/venue-3', 3, 200, 450),
+(4, 'Example Cafe 4 (fictional)', 1, 'Placeholder description. Not a real venue.',
+    'Example Street 4, Miami, Alexandria (placeholder)', 31.2640, 29.9990,
+    NULL, NULL, 2, 70, 160),
+(5, 'Example Study Space 5 (fictional)', 3, 'Placeholder description. Not a real venue.',
+    'Example Street 5, Montaza, Alexandria (placeholder)', 31.2870, 30.0150,
+    '+20 000 000 0005', 'https://example.com/venue-5', 1, 15, 50),
+(6, 'Example Restaurant 6 (fictional)', 2, 'Placeholder description. Not a real venue.',
+    'Example Street 6, Gleem, Alexandria (placeholder)', 31.2400, 29.9650,
+    '+20 000 000 0006', 'https://example.com/venue-6', NULL, NULL, NULL),
+(7, 'Example Cafe 7 (fictional)', 1, 'Placeholder description. Not a real venue.',
+    'Example Street 7, Stanley, Alexandria (placeholder)', 31.2350, 29.9490,
+    '+20 000 000 0007', 'https://example.com/venue-7', 4, 150, 350),
+(8, 'Example Late-night Cafe 8 (fictional)', 1, 'Placeholder description. Not a real venue.',
+    'Example Street 8, Sidi Bishr, Alexandria (placeholder)', 31.2750, 29.9800,
+    '+20 000 000 0008', 'https://example.com/venue-8', 2, 80, 180);
 
 -- ---------- amenities per venue --------------------------------------
 INSERT INTO venue_amenities (venue_id, amenity_id) VALUES
@@ -76,7 +79,8 @@ INSERT INTO venue_amenities (venue_id, amenity_id) VALUES
 (5, 1), (5, 2), (5, 4),
 (6, 5), (6, 6),
 (7, 1), (7, 5), (7, 8),
-(8, 1), (8, 2), (8, 3);
+(8, 1), (8, 2), (8, 3),
+(3, 9), (3, 10), (5, 9), (6, 10);
 
 -- ---------- opening hours (weekday 0 = Sunday ... 6 = Saturday) ------
 -- V1  daily 08:00-23:00
@@ -150,7 +154,7 @@ FROM (VALUES
 
 -- ---------- crowd reports (times are relative to when you seed) -------
 -- Different ages on purpose. V2's only report is 5 hours old, which is older
--- than the staleness threshold (CROWD_STALE_MINUTES, default 90).
+-- than the staleness threshold (CROWD_STALE_MINUTES, default 120).
 -- V5, V6, V7 have no reports: their crowd is unavailable.
 INSERT INTO crowd_reports (venue_id, user_id, level, reported_at, quality_label) VALUES
 (1, 1,    'busy',     now() - interval '3 hours',    'user_reported'),

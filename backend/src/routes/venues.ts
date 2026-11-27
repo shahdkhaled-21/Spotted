@@ -2,6 +2,7 @@ import { Router } from 'express';
 import type { Pool } from 'pg';
 import { z } from 'zod';
 import type { Config } from '../config';
+import { DEFAULT_CROWD_STALE_MINUTES } from '../config';
 import { badRequest, fromZod, notFound } from '../errors';
 import { cairoClock } from '../time';
 
@@ -170,12 +171,195 @@ function buildWhere(p: Params, q: ListQuery, cairo: { weekday: number; time: str
 }
 
 // ---------------------------------------------------------------------------
+// Contract types (mirror frontend/src/types/venue.ts, docs/api-contract.md)
+// ---------------------------------------------------------------------------
+export type PriceLevel = 1 | 2 | 3 | 4;
+export type CrowdLevel = 'quiet' | 'moderate' | 'busy';
+
+export interface Provenanced<T> {
+  value: T | null; // null when quality is 'unavailable'
+  quality: QualityLabel;
+  updatedAt: string | null; // ISO 8601 UTC, null when unavailable
+  sourceNote: string | null;
+}
+export interface Coordinates {
+  latitude: number;
+  longitude: number;
+}
+export interface OpeningHoursEntry {
+  weekday: 0 | 1 | 2 | 3 | 4 | 5 | 6;
+  opensAt: string | null;
+  closesAt: string | null;
+  isClosed: boolean;
+}
+export interface Prices {
+  level: PriceLevel;
+  minEgp: number | null;
+  maxEgp: number | null;
+}
+export interface Contact {
+  phone: string | null;
+  website: string | null;
+}
+export interface Photo {
+  url: string;
+  caption: string | null;
+}
+export interface CrowdInfo {
+  level: CrowdLevel;
+  reportedAt: string;
+  isStale: boolean;
+}
+export interface VenueSummary {
+  id: number;
+  name: string;
+  category: string;
+  location: Coordinates;
+  distanceKm?: number;
+  openNow: boolean | null; // null = cannot tell (hours unavailable), never "closed"
+  openNowQuality: QualityLabel;
+  priceLevel: PriceLevel | null;
+  priceQuality: QualityLabel;
+  primaryPhotoUrl: string | null;
+  crowd: Provenanced<CrowdInfo>;
+}
+export interface VenueDetail {
+  id: number;
+  name: string;
+  category: string;
+  description: string | null;
+  location: Coordinates;
+  address: Provenanced<string>;
+  openingHours: Provenanced<OpeningHoursEntry[]>;
+  openNow: boolean | null;
+  prices: Provenanced<Prices>;
+  amenities: Provenanced<string[]>;
+  contact: Provenanced<Contact>;
+  photos: Provenanced<Photo[]>;
+  crowd: Provenanced<CrowdInfo>;
+}
+export interface ListResponse<T> {
+  data: T[];
+  total: number;
+  limit: number;
+  offset: number;
+  meta?: { excludedForUnavailableHours?: number };
+}
+
+// ---------------------------------------------------------------------------
+// The ONE place that builds an information group ({ value, quality, ... }).
+// No group is ever assembled by hand, so the rule "unavailable has no value,
+// no time and no note" cannot be forgotten.
+// ---------------------------------------------------------------------------
+interface ProvenanceRow {
+  quality_label: QualityLabel;
+  updated_at: Date | string | null;
+  source_note: string | null;
+}
+
+const toIso = (d: Date | string | null | undefined): string | null => (d ? new Date(d).toISOString() : null);
+
+const UNAVAILABLE = { value: null, quality: 'unavailable', updatedAt: null, sourceNote: null } as const;
+
+export function provenanced<T>(row: ProvenanceRow | undefined, build: () => T | null): Provenanced<T> {
+  if (!row || row.quality_label === 'unavailable') return { ...UNAVAILABLE };
+  return {
+    value: build(),
+    quality: row.quality_label,
+    updatedAt: toIso(row.updated_at),
+    sourceNote: row.source_note ?? null,
+  };
+}
+
+/** crowd group: comes from the newest crowd report; isStale is decided by the server. */
+function crowdGroup(
+  latest: { level: CrowdLevel; reported_at: Date | string; quality_label: QualityLabel } | null | undefined,
+  nowMs: number,
+  staleMinutes: number,
+): Provenanced<CrowdInfo> {
+  if (!latest) return { ...UNAVAILABLE };
+  const reportedAt = new Date(latest.reported_at);
+  return {
+    value: {
+      level: latest.level,
+      reportedAt: reportedAt.toISOString(),
+      isStale: nowMs - reportedAt.getTime() > staleMinutes * 60_000,
+    },
+    quality: latest.quality_label,
+    updatedAt: reportedAt.toISOString(),
+    sourceNote: null,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Venue summary: one SQL column list and one mapper, shared by GET /venues
+// and getVenueSummaries, so the two can never drift apart.
+// ---------------------------------------------------------------------------
+/** `w` and `t` are the SQL placeholders of the Cairo weekday and time. */
+function summaryColumns(w: string, t: string) {
+  return `v.id, v.name, c.name AS category, v.latitude, v.longitude, v.price_level,
+    (SELECT json_agg(json_build_object('field_group', dp.field_group, 'quality_label', dp.quality_label))
+       FROM data_provenance dp WHERE dp.venue_id = v.id) AS provenance,
+    ${openNowSql(w, t)} AS open_now,
+    (SELECT ph.url FROM photos ph WHERE ph.venue_id = v.id ORDER BY ph.sort_order, ph.id LIMIT 1) AS primary_photo_url,
+    (SELECT json_build_object('level', cr.level, 'reported_at', cr.reported_at, 'quality_label', cr.quality_label)
+       FROM crowd_reports cr WHERE cr.venue_id = v.id
+       ORDER BY cr.reported_at DESC, cr.id DESC LIMIT 1) AS latest_crowd`;
+}
+
+function toSummary(r: any, nowMs: number, staleMinutes: number): VenueSummary {
+  const quality = qualityMap(r.provenance);
+  const summary: VenueSummary = {
+    id: r.id,
+    name: r.name,
+    category: r.category,
+    location: { latitude: r.latitude, longitude: r.longitude },
+    openNow: r.open_now, // true | false | null
+    openNowQuality: quality.openingHours,
+    // A group labelled 'unavailable' never exposes a value.
+    priceLevel: quality.prices === 'unavailable' ? null : r.price_level,
+    priceQuality: quality.prices,
+    primaryPhotoUrl: quality.photos === 'unavailable' ? null : r.primary_photo_url,
+    crowd: crowdGroup(r.latest_crowd, nowMs, staleMinutes),
+  };
+  if (r.distance_km !== undefined && r.distance_km !== null) {
+    summary.distanceKm = Math.round(r.distance_km * 100) / 100;
+  }
+  return summary;
+}
+
+/**
+ * Used by the /me routes (saved places, comparisons).
+ * Returns summaries in the SAME ORDER as `ids` and skips ids that do not exist.
+ * Pass config.crowdStaleMinutes as the 4th argument so the .env value applies.
+ */
+export async function getVenueSummaries(
+  pool: Pool,
+  ids: number[],
+  clock: () => Date,
+  crowdStaleMinutes: number = DEFAULT_CROWD_STALE_MINUTES,
+): Promise<VenueSummary[]> {
+  if (ids.length === 0) return [];
+  const cairo = cairoClock(clock());
+  const { rows } = await pool.query(
+    `SELECT ${summaryColumns('$2', '$3')}
+       FROM unnest($1::int[]) WITH ORDINALITY AS wanted(id, ord)
+       JOIN venues v ON v.id = wanted.id
+       JOIN categories c ON c.id = v.category_id
+      ORDER BY wanted.ord`,
+    [ids, cairo.weekday, cairo.time],
+  );
+  const nowMs = clock().getTime();
+  return rows.map((r) => toSummary(r, nowMs, crowdStaleMinutes));
+}
+
+// ---------------------------------------------------------------------------
 // Router
 // ---------------------------------------------------------------------------
 export function venuesRouter(pool: Pool, config: Config, now: () => Date) {
   const router = Router();
 
-  // GET /venues  ->  { data: [...], meta: {...} }
+  // GET /venues  ->  { data, total, limit, offset, meta? }
   router.get('/', async (req, res) => {
     const parsed = listQuery.safeParse(req.query);
     if (!parsed.success) throw fromZod(parsed.error);
@@ -198,13 +382,7 @@ export function venuesRouter(pool: Pool, config: Config, now: () => Date) {
           : 'v.name, v.id';
 
     const sql = `
-      SELECT v.id, v.name, c.name AS category, v.latitude, v.longitude, v.price_level,
-        COALESCE((SELECT array_agg(a.name ORDER BY a.name)
-                  FROM venue_amenities va JOIN amenities a ON a.id = va.amenity_id
-                  WHERE va.venue_id = v.id), '{}') AS amenities,
-        (SELECT json_agg(json_build_object('field_group', dp.field_group, 'quality_label', dp.quality_label))
-           FROM data_provenance dp WHERE dp.venue_id = v.id) AS provenance,
-        ${openNowSql(w, t)} AS open_now
+      SELECT ${summaryColumns(w, t)}
         ${dist ? `, ${dist} AS distance_km` : ''}
       FROM venues v JOIN categories c ON c.id = v.category_id
       ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
@@ -221,10 +399,14 @@ export function venuesRouter(pool: Pool, config: Config, now: () => Date) {
       pc.values,
     );
 
-    const notes: string[] = [];
-    const meta: Record<string, unknown> = { total: countRows[0].total, limit: q.limit, offset: q.offset, notes };
+    const body: ListResponse<VenueSummary> = {
+      data: rows.map((r) => toSummary(r, now().getTime(), config.crowdStaleMinutes)),
+      total: countRows[0].total,
+      limit: q.limit,
+      offset: q.offset,
+    };
 
-    // 3) openNow=true silently dropping venues would be misleading, so say so.
+    // 3) openNow=true silently dropping venues would be misleading, so count them.
     if (q.openNow === 'true') {
       const pe = new Params();
       const exWhere = buildWhere(pe, q, cairo, true);
@@ -234,31 +416,13 @@ export function venuesRouter(pool: Pool, config: Config, now: () => Date) {
          WHERE ${exWhere.join(' AND ')}`,
         pe.values,
       );
-      meta.openNowExcludedUnavailable = ex[0].n;
-      notes.push('Venues whose opening hours are not available are excluded from openNow results.');
+      body.meta = { excludedForUnavailableHours: ex[0].n };
     }
 
-    const data = rows.map((r) => {
-      const quality = qualityMap(r.provenance);
-      const item: Record<string, unknown> = {
-        id: r.id,
-        name: r.name,
-        category: r.category,
-        location: { latitude: r.latitude, longitude: r.longitude },
-        // Values of a group labelled 'unavailable' are never shown.
-        priceLevel: quality.prices === 'unavailable' ? null : r.price_level,
-        amenities: quality.amenities === 'unavailable' ? [] : r.amenities,
-        openNow: r.open_now, // true | false | null (null = hours not available)
-        quality,
-      };
-      if (hasPoint) item.distanceKm = Math.round(r.distance_km * 100) / 100;
-      return item;
-    });
-
-    res.json({ data, meta });
+    res.json(body);
   });
 
-  // GET /venues/:id  ->  full profile, every group as { value, quality, updatedAt }
+  // GET /venues/:id  ->  VenueDetail, every information group is a Provenanced object
   router.get('/:id', async (req, res) => {
     const idParsed = z.coerce.number().int().positive().max(2147483647).safeParse(req.params.id);
     if (!idParsed.success) throw badRequest('Venue id must be a positive integer', [{ field: 'id' }]);
@@ -274,14 +438,14 @@ export function venuesRouter(pool: Pool, config: Config, now: () => Date) {
     if (!v) throw notFound(`Venue ${id} not found`);
 
     const [prov, hours, amen, photos, crowd, open] = await Promise.all([
-      pool.query('SELECT field_group, quality_label, updated_at FROM data_provenance WHERE venue_id = $1', [id]),
+      pool.query('SELECT field_group, quality_label, updated_at, source_note FROM data_provenance WHERE venue_id = $1', [id]),
       pool.query('SELECT weekday, opens_at, closes_at, is_closed FROM opening_hours WHERE venue_id = $1 ORDER BY weekday', [id]),
       pool.query(
         `SELECT a.name FROM venue_amenities va JOIN amenities a ON a.id = va.amenity_id
          WHERE va.venue_id = $1 ORDER BY a.name`,
         [id],
       ),
-      pool.query('SELECT url, caption, sort_order FROM photos WHERE venue_id = $1 ORDER BY sort_order, id', [id]),
+      pool.query('SELECT url, caption FROM photos WHERE venue_id = $1 ORDER BY sort_order, id', [id]),
       pool.query(
         `SELECT level, reported_at, quality_label FROM crowd_reports
          WHERE venue_id = $1 ORDER BY reported_at DESC, id DESC LIMIT 1`,
@@ -290,74 +454,40 @@ export function venuesRouter(pool: Pool, config: Config, now: () => Date) {
       pool.query(`SELECT ${openNowSql('$2', '$3')} AS open_now FROM venues v WHERE v.id = $1`, [id, cairo.weekday, cairo.time]),
     ]);
 
-    // Quality + update time for a group. A missing row counts as unavailable.
-    const meta = (group: Group) => {
-      const row = prov.rows.find((r) => r.field_group === group);
-      const quality: QualityLabel = row ? row.quality_label : 'unavailable';
-      return { quality, updatedAt: quality === 'unavailable' ? null : row.updated_at };
-    };
+    const rowFor = (group: Group) => prov.rows.find((r) => r.field_group === group);
     const hhmm = (t: string | null) => (t ? t.slice(0, 5) : null);
 
-    const address = meta('address');
-    const hoursMeta = meta('opening_hours');
-    const prices = meta('prices');
-    const amenities = meta('amenities');
-    const contact = meta('contact');
-    const photosMeta = meta('photos');
-
-    // Crowd: label and time come from the newest report, flagged stale when old.
-    const latest = crowd.rows[0];
-    const crowdOut = latest
-      ? {
-          level: latest.level,
-          reportedAt: latest.reported_at,
-          quality: latest.quality_label as QualityLabel,
-          isStale: now().getTime() - new Date(latest.reported_at).getTime() > config.crowdStaleMinutes * 60_000,
-        }
-      : { level: null, reportedAt: null, quality: 'unavailable' as QualityLabel, isStale: null };
-
-    // Rule: a group labelled 'unavailable' never exposes a value.
-    res.json({
+    const body: VenueDetail = {
       id: v.id,
       name: v.name,
       category: v.category,
       description: v.description,
       location: { latitude: v.latitude, longitude: v.longitude },
-      address: { value: address.quality === 'unavailable' ? null : v.address, ...address },
-      openingHours: {
-        value:
-          hoursMeta.quality === 'unavailable'
-            ? null
-            : hours.rows.map((h) => ({
-                weekday: h.weekday,
-                opensAt: hhmm(h.opens_at),
-                closesAt: hhmm(h.closes_at),
-                isClosed: h.is_closed,
-              })),
-        ...hoursMeta,
-      },
+      address: provenanced(rowFor('address'), () => v.address ?? null),
+      openingHours: provenanced(rowFor('opening_hours'), () =>
+        hours.rows.map(
+          (h): OpeningHoursEntry => ({
+            weekday: h.weekday,
+            opensAt: hhmm(h.opens_at),
+            closesAt: hhmm(h.closes_at),
+            isClosed: h.is_closed,
+          }),
+        ),
+      ),
       openNow: open.rows[0].open_now, // true | false | null
-      prices:
-        prices.quality === 'unavailable'
-          ? { level: null, minEgp: null, maxEgp: null, ...prices }
-          : { level: v.price_level, minEgp: v.price_min_egp, maxEgp: v.price_max_egp, ...prices },
-      amenities: {
-        value: amenities.quality === 'unavailable' ? [] : amen.rows.map((a) => a.name),
-        ...amenities,
-      },
-      contact: {
-        value: contact.quality === 'unavailable' ? null : { phone: v.phone, website: v.website },
-        ...contact,
-      },
-      photos: {
-        value:
-          photosMeta.quality === 'unavailable'
-            ? []
-            : photos.rows.map((ph) => ({ url: ph.url, caption: ph.caption, sortOrder: ph.sort_order })),
-        ...photosMeta,
-      },
-      crowd: crowdOut,
-    });
+      prices: provenanced(rowFor('prices'), () =>
+        v.price_level == null
+          ? null
+          : { level: v.price_level as PriceLevel, minEgp: v.price_min_egp ?? null, maxEgp: v.price_max_egp ?? null },
+      ),
+      amenities: provenanced(rowFor('amenities'), () => amen.rows.map((a): string => a.name)),
+      contact: provenanced(rowFor('contact'), () => ({ phone: v.phone ?? null, website: v.website ?? null })),
+      photos: provenanced(rowFor('photos'), () =>
+        photos.rows.map((ph): Photo => ({ url: ph.url, caption: ph.caption ?? null })),
+      ),
+      crowd: crowdGroup(crowd.rows[0], now().getTime(), config.crowdStaleMinutes),
+    };
+    res.json(body);
   });
 
   return router;
