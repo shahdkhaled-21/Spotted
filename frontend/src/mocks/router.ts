@@ -1,3 +1,4 @@
+import { mockLogin, mockMe, mockRegister } from './accounts'
 import { ApiRequestError } from '../api/client'
 import type { VenueQuery } from '../api/venues'
 import { toDetail } from './convert'
@@ -80,17 +81,7 @@ export async function mockRequest<T>(path: string, options: RequestInit = {}): P
     if (pathname === '/categories') return named(CATEGORIES) as T
     if (pathname === '/amenities') return named(AMENITIES) as T
     if (pathname === '/venues') return listVenues(parseVenueQuery(params)) as T
-    if (pathname === '/me') {
-      const token = localStorage.getItem('spotted_token')
-      if (!token) throw new ApiRequestError(401, 'UNAUTHORIZED', 'Not authenticated.')
-      try {
-        const savedUser = localStorage.getItem('spotted_mock_current_user')
-        if (savedUser) return JSON.parse(savedUser) as T
-      } catch {
-        // fallback
-      }
-      return { id: 1, name: 'Alexandria Scout', email: 'scout@spotted.eg' } as T
-    }
+    if (pathname === '/me') return mockMe(localStorage.getItem('spotted_token')) as T
 
     const match = pathname.match(/^\/venues\/(\d+)$/)
     if (match) {
@@ -103,38 +94,12 @@ export async function mockRequest<T>(path: string, options: RequestInit = {}): P
   if (method === 'POST') {
     if (pathname === '/auth/login') {
       const body = options.body ? JSON.parse(options.body as string) : {}
-      if (!body.email || !body.password) {
-        throw new ApiRequestError(400, 'VALIDATION_ERROR', 'Email and password are required.')
-      }
-      const rawName = body.email.split('@')[0].replace(/[._]/g, ' ')
-      const name = rawName.charAt(0).toUpperCase() + rawName.slice(1)
-      const user = { id: 1, name, email: body.email }
-      try {
-        localStorage.setItem('spotted_mock_current_user', JSON.stringify(user))
-      } catch {
-        // ignore
-      }
-      return {
-        token: 'mock-jwt-token-alexandria',
-        user,
-      } as T
+      return mockLogin(String(body.email ?? ''), String(body.password ?? '')) as T
     }
 
     if (pathname === '/auth/register') {
       const body = options.body ? JSON.parse(options.body as string) : {}
-      if (!body.email || !body.password || !body.name) {
-        throw new ApiRequestError(400, 'VALIDATION_ERROR', 'Name, email, and password are required.')
-      }
-      const user = { id: 1, name: body.name, email: body.email }
-      try {
-        localStorage.setItem('spotted_mock_current_user', JSON.stringify(user))
-      } catch {
-        // ignore
-      }
-      return {
-        token: 'mock-jwt-token-alexandria',
-        user,
-      } as T
+      return mockRegister(String(body.name ?? ''), String(body.email ?? ''), String(body.password ?? '')) as T
     }
 
     const crowdMatch = pathname.match(/^\/venues\/(\d+)\/crowd-reports$/)

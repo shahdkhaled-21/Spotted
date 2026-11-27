@@ -1,83 +1,115 @@
-import { useState, useEffect } from 'react'
-import { useNavigate, useLocation, Link } from 'react-router-dom'
-import {
-  Lock,
-  Mail,
-  User,
-  ArrowRight,
-  Eye,
-  EyeOff,
-  Loader2,
-  CheckCircle2,
-  Sparkles,
-} from 'lucide-react'
-import { login, register, getMe } from '../api/account'
-import { getToken } from '../api/client'
+import { useState, type FormEvent } from 'react'
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { Lock, Mail, User, ArrowRight, Eye, EyeOff, Loader2, Sparkles } from 'lucide-react'
+import { ApiRequestError } from '../api/client'
+import { useAuth } from '../auth/useAuth'
+import { safeNext } from '../auth/safeNext'
 import { useThemeLanguage } from '../context/ThemeLanguageContext'
 
+type Field = 'name' | 'email' | 'password'
+type FieldErrors = Partial<Record<Field, string>>
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const MIN_PASSWORD_LENGTH = 8 // same rule as the API
+const MAX_NAME_LENGTH = 100
+
+const INPUT_CLASS =
+  'w-full min-h-11 ps-10 pe-4 py-2 bg-slate-50 dark:bg-slate-800 border rounded-xl text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-600/30 focus:border-indigo-600 font-medium'
+const okBorder = 'border-slate-200 dark:border-slate-700'
+const errorBorder = 'border-rose-600 dark:border-rose-500'
+
 export default function LoginPage() {
-  const { t, isRtl } = useThemeLanguage()
+  const { isRtl, t } = useThemeLanguage()
+  const { login, register, status } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
+  const [searchParams] = useSearchParams()
 
-  // Determine initial mode based on route (/signup or /register)
-  const isRegisterRoute =
-    location.pathname === '/signup' || location.pathname === '/register'
-  const [mode, setMode] = useState<'login' | 'register'>(
-    isRegisterRoute ? 'register' : 'login'
-  )
+  // /login is the log-in form; /signup and /register are the sign-up form (one page, two tabs).
+  const mode: 'login' | 'register' = location.pathname === '/login' ? 'login' : 'register'
+  const next = safeNext(searchParams.get('next'))
+  const m = (en: string, ar: string) => (isRtl ? ar : en)
 
   const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState((location.state as { email?: string } | null)?.email ?? '')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [success, setSuccess] = useState(false)
+  const [banner, setBanner] = useState<string | null>(null)
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
+  const [emailTaken, setEmailTaken] = useState(false)
 
-  // If already authenticated, redirect to home
-  useEffect(() => {
-    if (getToken()) {
-      getMe()
-        .then(() => navigate('/', { replace: true }))
-        .catch(() => {})
+  // Already logged in (or just logged in): go to the page the user came from, and keep that page's action going.
+  if (status === 'signedIn') return <Navigate to={next} replace />
+
+  const search = searchParams.toString() ? `?${searchParams.toString()}` : ''
+  const switchMode = (to: 'login' | 'register') => {
+    setBanner(null)
+    setFieldErrors({})
+    setEmailTaken(false)
+    navigate(`${to === 'login' ? '/login' : '/signup'}${search}`, { replace: true, state: { email } })
+  }
+
+  const clearError = (field: Field) => {
+    setFieldErrors((prev) => ({ ...prev, [field]: undefined }))
+    if (field === 'email') setEmailTaken(false)
+  }
+
+  const validate = (): FieldErrors => {
+    const errors: FieldErrors = {}
+    if (mode === 'register') {
+      if (!name.trim()) errors.name = m('Enter your name.', 'أدخل اسمك.')
+      else if (name.trim().length > MAX_NAME_LENGTH)
+        errors.name = m(`The name can have at most ${MAX_NAME_LENGTH} characters.`, `الاسم لا يزيد عن ${MAX_NAME_LENGTH} حرف.`)
     }
-  }, [navigate])
+    if (!email.trim()) errors.email = m('Enter your email address.', 'أدخل بريدك الإلكتروني.')
+    else if (!EMAIL_PATTERN.test(email.trim()))
+      errors.email = m('Enter an email address like name@example.com.', 'أدخل بريداً إلكترونياً صحيحاً مثل name@example.com.')
+    if (!password) errors.password = m('Enter your password.', 'أدخل كلمة المرور.')
+    else if (mode === 'register' && password.length < MIN_PASSWORD_LENGTH)
+      errors.password = m(
+        `The password needs at least ${MIN_PASSWORD_LENGTH} characters.`,
+        `كلمة المرور تحتاج ${MIN_PASSWORD_LENGTH} أحرف على الأقل.`,
+      )
+    return errors
+  }
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
-    setError(null)
+    if (loading) return
+    setBanner(null)
+    setEmailTaken(false)
+
+    const errors = validate()
+    setFieldErrors(errors)
+    const firstInvalid = (['name', 'email', 'password'] as Field[]).find((f) => errors[f])
+    if (firstInvalid) {
+      document.getElementById(`auth-${firstInvalid}`)?.focus()
+      return
+    }
+
     setLoading(true)
-
     try {
-      if (mode === 'register') {
-        if (!name.trim()) {
-          setError('Please enter your full name.')
-          setLoading(false)
-          return
-        }
-        await register(name.trim(), email.trim(), password)
-      } else {
-        await login(email.trim(), password)
-      }
-
-      setSuccess(true)
-      setTimeout(() => {
-        navigate('/', { replace: true })
-      }, 700)
-    } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : 'Authentication failed. Please try again.'
-      setError(message)
+      if (mode === 'register') await register(name.trim(), email.trim(), password)
+      else await login(email.trim(), password)
+      // On success status becomes 'signedIn' and the redirect above runs.
+    } catch (err) {
       setLoading(false)
+      if (err instanceof ApiRequestError && err.status === 409) {
+        // The typed email is kept and the error sits under the field that caused it.
+        setFieldErrors({ email: m('An account with this email already exists.', 'يوجد حساب بهذا البريد الإلكتروني بالفعل.') })
+        setEmailTaken(true)
+        document.getElementById('auth-email')?.focus()
+      } else if (err instanceof ApiRequestError) {
+        setBanner(err.message) // the API message is written for users
+      } else {
+        setBanner(m('Something went wrong. Please try again.', 'حدث خطأ ما. حاول مرة أخرى.'))
+      }
     }
   }
 
-  const handleFillDemo = () => {
-    setEmail('scout.alex@spotted.eg')
-    setPassword('alexandria123')
-    if (mode === 'register') setName('Nour El Din')
-  }
+  const describedBy = (field: Field, extra?: string) =>
+    [fieldErrors[field] ? `auth-${field}-error` : null, extra].filter(Boolean).join(' ') || undefined
 
   return (
     <div className="min-h-[calc(100vh-100px)] flex items-center justify-center p-3 sm:p-6 font-sans">
@@ -86,24 +118,20 @@ export default function LoginPage() {
         <div className="md:col-span-5 relative bg-slate-950 overflow-hidden flex flex-col justify-between p-6 sm:p-8 text-white min-h-[260px] md:min-h-auto">
           <img
             src="https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1200&q=80"
-            alt="Alexandria Coastline"
+            alt=""
             className="absolute inset-0 w-full h-full object-cover opacity-45 brightness-75 scale-105 transition-transform duration-700 hover:scale-100"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/60 to-slate-900/30" />
 
-          {/* Top Brand Logo */}
           <div className="relative z-10">
             <Link to="/" className="inline-block">
               <span className="text-2xl font-black tracking-tight font-mono text-white">
                 Spotted<span className="text-indigo-400">.</span>
               </span>
             </Link>
-            <p className="text-xs text-indigo-200 mt-0.5 font-mono">
-              Alexandria Local Venue Intelligence
-            </p>
+            <p className="text-xs text-indigo-200 mt-0.5 font-mono">Alexandria Local Venue Intelligence</p>
           </div>
 
-          {/* Middle/Bottom Quote & Trust Signals */}
           <div className="relative z-10 space-y-4 pt-6 md:pt-0">
             <div className="p-4 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 space-y-2 shadow-sm">
               <p className="text-xs leading-relaxed italic text-slate-100">
@@ -117,188 +145,247 @@ export default function LoginPage() {
                 <span className="font-bold">Karim Mansour</span>
                 <span className="text-slate-300 font-mono">· Stanley Bay</span>
               </div>
+              <p className="text-[10px] text-slate-300 font-mono">
+                {m('Example quote with a fictional name.', 'اقتباس تجريبي باسم خيالي.')}
+              </p>
             </div>
 
-            <div className="flex items-center gap-3 text-[11px] font-mono text-slate-300">
-              <span>✓ 100% Free</span>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono text-slate-300">
+              <span>✓ {m('Free', 'مجاني')}</span>
               <span>·</span>
-              <span>✓ Live Crowd Signals</span>
+              <span>✓ {m('Time-stamped crowd reports', 'تقارير ازدحام بوقت محدد')}</span>
               <span>·</span>
-              <span>✓ Alexandria Coast</span>
+              <span>✓ {m('Alexandria coast', 'ساحل الإسكندرية')}</span>
             </div>
           </div>
         </div>
 
-        {/* ── RIGHT PANE: Clean Form (7 cols on md+) ── */}
+        {/* ── RIGHT PANE: Form (7 cols on md+) ── */}
         <div className="md:col-span-7 p-6 sm:p-10 md:p-12 flex flex-col justify-between">
           <div>
-            {/* Header & Switcher */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
               <div>
                 <h1 className="text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
-                  {mode === 'login' ? (isRtl ? 'مرحباً بك مجدداً في الإسكندرية' : 'Welcome back to Alexandria') : (isRtl ? 'انضم إلى Spotted الإسكندرية' : 'Join Spotted Alexandria')}
-                </h1>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                   {mode === 'login'
-                    ? (isRtl ? 'سجل الدخول للوصول إلى أماكنك المحفوظة، ملاحظاتك الخاصة، والتقارير.' : 'Sign in to access your saved places, custom notes, and reports.')
-                    : (isRtl ? 'أنشئ حسابك لحفظ الأماكن، إرسال تقارير الازدحام، ومتابعة الأجواء.' : 'Create your account to save spots, submit crowd signals, and track noise.')}
+                    ? m('Welcome back', 'مرحباً بعودتك')
+                    : m('Create your account', 'أنشئ حسابك')}
+                </h1>
+                <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
+                  {mode === 'login'
+                    ? m('Log in to save places and comparisons and to report crowd levels.', 'سجل الدخول لحفظ الأماكن والمقارنات وللإبلاغ عن الازدحام.')
+                    : m('You are logged in straight after signing up.', 'سيتم تسجيل دخولك مباشرة بعد إنشاء الحساب.')}
                 </p>
               </div>
 
-              {/* Mode Toggle Button Pill */}
-              <div className="flex items-center p-1 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shrink-0 self-start sm:self-auto">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMode('login')
-                    setError(null)
-                  }}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                    mode === 'login' ? 'bg-white dark:bg-slate-700 text-indigo-700 dark:text-indigo-300 shadow-2xs' : 'text-slate-600 dark:text-slate-400'
-                  }`}
-                >
-                  {t('signIn')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMode('register')
-                    setError(null)
-                  }}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                    mode === 'register' ? 'bg-white dark:bg-slate-700 text-indigo-700 dark:text-indigo-300 shadow-2xs' : 'text-slate-600 dark:text-slate-400'
-                  }`}
-                >
-                  {t('createAccount')}
-                </button>
+              <div
+                role="tablist"
+                aria-label={m('Log in or sign up', 'تسجيل الدخول أو إنشاء حساب')}
+                className="flex items-center p-1 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shrink-0 self-start sm:self-auto"
+              >
+                {(['login', 'register'] as const).map((tab) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    role="tab"
+                    id={`auth-tab-${tab}`}
+                    aria-selected={mode === tab}
+                    aria-controls="auth-panel"
+                    onClick={() => mode !== tab && switchMode(tab)}
+                    className={`min-h-11 px-4 rounded-lg text-sm font-bold transition-all cursor-pointer ${
+                      mode === tab
+                        ? 'bg-white dark:bg-slate-700 text-indigo-700 dark:text-indigo-300 shadow-2xs'
+                        : 'text-slate-600 dark:text-slate-400'
+                    }`}
+                  >
+                    {tab === 'login' ? t('signIn') : t('createAccount')}
+                  </button>
+                ))}
               </div>
             </div>
 
-            {/* Error Banner */}
-            {error && (
+            {/* Error banner: starts with "!" and words, so it never relies on colour alone */}
+            {banner && (
               <div
                 role="alert"
-                className="mb-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300 font-medium"
+                className="mb-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-600 dark:border-rose-500 text-sm text-rose-800 dark:text-rose-200 font-medium"
               >
-                {error}
+                ! {banner}
               </div>
             )}
 
-            {/* Form */}
-            <form onSubmit={handleSubmit} className="space-y-3.5">
+            <form
+              id="auth-panel"
+              role="tabpanel"
+              aria-labelledby={`auth-tab-${mode}`}
+              onSubmit={handleSubmit}
+              noValidate
+              className="space-y-4"
+            >
               {mode === 'register' && (
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block">{t('name')}</label>
+                  <label htmlFor="auth-name" className="text-sm font-bold text-slate-800 dark:text-slate-200 block">
+                    {t('name')}
+                  </label>
                   <div className="relative">
-                    <User className="w-4 h-4 text-slate-400 absolute start-3.5 top-3" />
+                    <User aria-hidden="true" className="w-4 h-4 text-slate-400 absolute start-3.5 top-3.5" />
                     <input
+                      id="auth-name"
                       type="text"
+                      autoComplete="name"
                       value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      required
-                      placeholder={isRtl ? 'مثال: نور الدين' : 'e.g. Nour El Din'}
-                      className="w-full ps-10 pe-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-600/30 focus:border-indigo-600 font-medium"
+                      onChange={(e) => {
+                        setName(e.target.value)
+                        clearError('name')
+                      }}
+                      aria-invalid={fieldErrors.name ? true : undefined}
+                      aria-describedby={describedBy('name')}
+                      className={`${INPUT_CLASS} ${fieldErrors.name ? errorBorder : okBorder}`}
                     />
                   </div>
+                  {fieldErrors.name && (
+                    <p id="auth-name-error" className="text-sm font-semibold text-rose-700 dark:text-rose-300">
+                      ! {fieldErrors.name}
+                    </p>
+                  )}
                 </div>
               )}
 
               <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block">{t('emailAddress')}</label>
+                <label htmlFor="auth-email" className="text-sm font-bold text-slate-800 dark:text-slate-200 block">
+                  {t('emailAddress')}
+                </label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-slate-400 absolute start-3.5 top-3" />
+                  <Mail aria-hidden="true" className="w-4 h-4 text-slate-400 absolute start-3.5 top-3.5" />
                   <input
+                    id="auth-email"
                     type="email"
+                    autoComplete="email"
+                    inputMode="email"
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                    placeholder="you@domain.com"
-                    className="w-full ps-10 pe-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-600/30 focus:border-indigo-600 font-medium"
+                    onChange={(e) => {
+                      setEmail(e.target.value)
+                      clearError('email')
+                    }}
+                    aria-invalid={fieldErrors.email ? true : undefined}
+                    aria-describedby={describedBy('email')}
+                    className={`${INPUT_CLASS} ${fieldErrors.email ? errorBorder : okBorder}`}
                   />
                 </div>
+                {fieldErrors.email && (
+                  <p id="auth-email-error" className="text-sm font-semibold text-rose-700 dark:text-rose-300">
+                    ! {fieldErrors.email}{' '}
+                    {emailTaken && (
+                      <button
+                        type="button"
+                        onClick={() => switchMode('login')}
+                        className="underline font-bold cursor-pointer min-h-11 px-1"
+                      >
+                        {m('Log in instead.', 'سجل الدخول بدلاً من ذلك.')}
+                      </button>
+                    )}
+                  </p>
+                )}
               </div>
 
               <div className="space-y-1">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block">{t('password')}</label>
-                  {mode === 'login' && (
-                    <button
-                      type="button"
-                      onClick={() => alert(isRtl ? 'وضع تجريبي: يمكنك استخدام أي كلمة مرور للتجربة.' : 'Demo mode: Use any test password.')}
-                      className="text-[11px] text-indigo-600 dark:text-indigo-400 hover:underline font-semibold cursor-pointer"
-                    >
-                      {isRtl ? 'نسيت كلمة المرور؟' : 'Forgot password?'}
-                    </button>
-                  )}
-                </div>
+                <label htmlFor="auth-password" className="text-sm font-bold text-slate-800 dark:text-slate-200 block">
+                  {t('password')}
+                </label>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute start-3.5 top-3" />
+                  <Lock aria-hidden="true" className="w-4 h-4 text-slate-400 absolute start-3.5 top-3.5" />
                   <input
+                    id="auth-password"
                     type={showPassword ? 'text' : 'password'}
+                    autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                    placeholder="••••••••"
-                    className="w-full ps-10 pe-10 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-600/30 focus:border-indigo-600 font-medium"
+                    onChange={(e) => {
+                      setPassword(e.target.value)
+                      clearError('password')
+                    }}
+                    aria-invalid={fieldErrors.password ? true : undefined}
+                    aria-describedby={describedBy('password', mode === 'register' ? 'auth-password-hint' : undefined)}
+                    className={`${INPUT_CLASS} pe-14 ${fieldErrors.password ? errorBorder : okBorder}`}
                   />
                   <button
                     type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute end-3.5 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? m('Hide password', 'إخفاء كلمة المرور') : m('Show password', 'إظهار كلمة المرور')}
+                    aria-pressed={showPassword}
+                    className="absolute end-0 top-0 w-11 h-11 flex items-center justify-center text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
+                {mode === 'register' && (
+                  <p id="auth-password-hint" className="text-xs text-slate-600 dark:text-slate-400">
+                    {m(`At least ${MIN_PASSWORD_LENGTH} characters.`, `${MIN_PASSWORD_LENGTH} أحرف على الأقل.`)}
+                  </p>
+                )}
+                {fieldErrors.password && (
+                  <p id="auth-password-error" className="text-sm font-semibold text-rose-700 dark:text-rose-300">
+                    ! {fieldErrors.password}
+                  </p>
+                )}
               </div>
 
-              {/* Quick Auto-Fill Demo Chip */}
-              <div className="pt-1 flex items-center justify-between text-[11px]">
+              {/* Development only: fills the seeded development account. Not shown in the production build. */}
+              {import.meta.env.DEV && mode === 'login' && (
                 <button
                   type="button"
-                  onClick={handleFillDemo}
-                  className="inline-flex items-center gap-1 font-mono text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 font-bold bg-indigo-50 dark:bg-indigo-950/60 px-2 py-0.5 rounded border border-indigo-200/80 dark:border-indigo-800 transition-colors cursor-pointer"
+                  onClick={() => {
+                    setEmail('dev@spotted.example')
+                    setPassword('SpottedDev#2026')
+                    setFieldErrors({})
+                  }}
+                  className="inline-flex items-center gap-1 min-h-11 font-mono text-xs text-indigo-700 dark:text-indigo-300 font-bold bg-indigo-50 dark:bg-indigo-950/60 px-3 rounded border border-indigo-200/80 dark:border-indigo-800 cursor-pointer"
                 >
-                  <Sparkles className="w-3 h-3 text-indigo-500" />
-                  <span>{isRtl ? 'ملء حساب تجريبي تلقائياً' : 'Auto-fill Demo Account'}</span>
+                  <Sparkles className="w-3 h-3" aria-hidden="true" />
+                  <span>Fill development account</span>
                 </button>
-                <span className="text-slate-400 font-mono">{isRtl ? 'اختبار بنقرة واحدة' : '1-click test'}</span>
-              </div>
+              )}
 
-              {/* Submit Button */}
               <button
                 type="submit"
-                disabled={loading || success}
-                className="w-full py-2.5 bg-indigo-700 hover:bg-indigo-800 text-white rounded-xl text-xs font-bold shadow-xs transition-all active:scale-98 flex items-center justify-center gap-2 mt-2 cursor-pointer disabled:opacity-60"
+                disabled={loading}
+                className="w-full min-h-11 py-2.5 bg-indigo-700 hover:bg-indigo-800 text-white rounded-xl text-sm font-bold shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 {loading ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>{isRtl ? 'جاري تسجيل الدخول...' : 'Signing in...'}</span>
-                  </>
-                ) : success ? (
-                  <>
-                    <CheckCircle2 className="w-4 h-4 text-emerald-300" />
-                    <span>{isRtl ? 'مرحباً بك! جاري التحويل...' : 'Welcome! Redirecting...'}</span>
+                    <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                    <span>
+                      {mode === 'login'
+                        ? m('Logging in...', 'جاري تسجيل الدخول...')
+                        : m('Creating account...', 'جاري إنشاء الحساب...')}
+                    </span>
                   </>
                 ) : (
                   <>
-                    <span>{mode === 'login' ? t('signIn') : t('createAccount')}</span>
-                    <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
+                    <span>{mode === 'login' ? m('Log in', 'تسجيل الدخول') : t('createAccount')}</span>
+                    <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" aria-hidden="true" />
                   </>
                 )}
               </button>
             </form>
+
+            <p className="mt-4 text-sm text-slate-600 dark:text-slate-400">
+              {mode === 'login' ? m('No account yet?', 'ليس لديك حساب؟') : m('Already have an account?', 'لديك حساب بالفعل؟')}{' '}
+              <button
+                type="button"
+                onClick={() => switchMode(mode === 'login' ? 'register' : 'login')}
+                className="font-bold text-indigo-700 dark:text-indigo-300 underline min-h-11 px-1 cursor-pointer"
+              >
+                {mode === 'login' ? m('Sign up', 'أنشئ حساباً') : m('Log in', 'سجل الدخول')}
+              </button>
+            </p>
           </div>
 
-          {/* Bottom Guest Link */}
-          <div className="pt-6 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mt-6">
-            <span>{isRtl ? 'تتصفح كزائر؟' : 'Browsing casually?'}</span>
+          <div className="pt-4 border-t border-slate-100 dark:border-slate-800 mt-4">
             <Link
               to="/"
-              className="font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1"
+              className="inline-flex items-center gap-1 min-h-11 text-sm font-bold text-indigo-700 dark:text-indigo-300 hover:underline"
             >
-              <span>{isRtl ? 'المتابعة كضيف' : 'Continue as Guest'}</span>
-              <ArrowRight className="w-3 h-3 rtl:rotate-180" />
+              <ArrowRight className="w-3.5 h-3.5 rotate-180 rtl:rotate-0" aria-hidden="true" />
+              <span>{m('Continue without an account', 'المتابعة بدون حساب')}</span>
             </Link>
           </div>
         </div>
