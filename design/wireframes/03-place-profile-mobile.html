@@ -1,0 +1,67 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>03 Place profile (mobile)</title><style>
+:root{--bg:#f2f2f2;--panel:#fff;--line:#bdbdbd;--bar:#d0d0d0;--text:#444;--dark:#222;--accent:#1a73e8}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:#e6e6e6;font-family:'Segoe UI Symbol','DejaVu Sans',Arial,Helvetica,sans-serif;color:var(--text);font-size:13px}
+h1{color:var(--dark);font-size:22px;margin:0 0 4px}
+.note{font-size:12px;color:#666;margin:0 0 8px}
+.frame-label{font-weight:bold;margin:20px 0 4px;color:var(--dark)}
+.frame{position:relative;background:var(--bg);border:1px solid var(--line);overflow:hidden;margin-bottom:8px}
+.frame.d{width:1440px;height:900px}.frame.m{width:390px;height:844px}
+.content{position:absolute;left:0;right:0;bottom:0}
+.a{position:absolute}
+.t{white-space:nowrap;color:var(--text);line-height:1.25}
+/* header (identical on every screen) */
+.app-header{display:flex;align-items:center;gap:16px;height:64px;padding:0 20px;background:var(--panel);border-bottom:1px solid var(--line)}
+.logo{width:110px;height:34px;border:1px solid var(--line);background:var(--bar);display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:13px;color:var(--dark)}
+.search{flex:1;max-width:520px;height:36px;border:1px solid var(--line);border-radius:18px;background:#fafafa;padding:0 14px;display:flex;align-items:center;color:#888}
+.spacer{flex:1}
+.user-menu{height:34px;padding:0 14px;border:1px solid var(--line);border-radius:17px;display:flex;align-items:center;gap:8px;color:var(--dark);background:var(--panel);white-space:nowrap}
+.avatar{width:20px;height:20px;border-radius:50%;background:var(--bar)}
+.m .app-header{height:56px;padding:0 12px;gap:8px}.m .logo{width:70px}.m .search{height:34px;padding:0 10px}
+.m .user-menu{padding:0 8px}.m .user-menu .label{display:none}
+/* placeholders */
+.img{background:#e0e0e0;border:1px solid var(--line);overflow:hidden}
+.img::before,.img::after{content:"";position:absolute;left:50%;top:50%;width:141%;height:1px;background:#a8a8a8}
+.img::before{transform:translate(-50%,-50%) rotate(45deg)}.img::after{transform:translate(-50%,-50%) rotate(-45deg)}
+.img{position:absolute}
+.bar{background:var(--bar);border-radius:3px}.bar.dk{background:#a9a9a9}
+.panel{background:var(--panel);border-right:1px solid var(--line)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:6px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px}
+.sel{border:2px solid var(--accent)!important}
+.btn{display:flex;align-items:center;justify-content:center;border:1px solid var(--dark);border-radius:4px;background:var(--panel);color:var(--dark);white-space:nowrap;font-size:13px}
+.btn.primary{background:var(--dark);color:#fff}.btn.flat{border-color:var(--line);color:#555}.btn.pill{border-radius:18px}
+.btn.dis{border-color:var(--line);color:#aaa;background:#f0f0f0}
+.cb{display:inline-block;width:16px;height:16px;border:1px solid #666;background:#fff;text-align:center;line-height:14px;font-size:12px;vertical-align:middle;margin-right:6px;color:var(--dark)}
+.cb.on{border-color:var(--accent);color:var(--accent);font-weight:bold}
+.fchip{display:inline-flex;align-items:center;height:26px;padding:0 10px;border:1px solid #888;border-radius:13px;background:#fff;color:#333;font-size:12px;margin-right:6px;white-space:nowrap}
+.tog{width:44px;height:24px;border-radius:12px;background:#ccc;border:1px solid #999}.tog i{display:block;width:18px;height:18px;border-radius:50%;background:#fff;border:1px solid #888;margin:2px}
+.tog.on{background:#fff;border-color:var(--accent)}.tog.on i{margin-left:20px;border-color:var(--accent)}
+.map{background-color:#e4e4e4;background-image:repeating-linear-gradient(0deg,#d8d8d8 0 1px,transparent 1px 60px),repeating-linear-gradient(90deg,#d8d8d8 0 1px,transparent 1px 60px);border:1px solid var(--line)}
+.road{position:absolute;background:#f8f8f8;border:1px solid #cfcfcf}
+.pin{position:absolute;width:22px;height:22px;border-radius:50%;background:#555;border:2px solid #fff;box-shadow:0 0 0 1px #888}
+.pin.s{width:32px;height:32px;background:var(--accent);box-shadow:0 0 0 2px #fff,0 0 0 4px var(--accent)}
+.zoom{position:absolute;width:40px;height:40px;background:#fff;border:1px solid #888;display:flex;align-items:center;justify-content:center;font-size:20px;color:var(--dark)}
+.dim{position:absolute;background:rgba(0,0,0,.38)}
+.sheet{position:absolute;background:var(--panel);border-top:1px solid #888;border-radius:16px 16px 0 0;box-shadow:0 -2px 8px rgba(0,0,0,.15)}
+.skel{background:linear-gradient(90deg,#d6d6d6,#ececec,#d6d6d6);border-radius:4px}
+.err{color:#222;border:1px solid #666;background:#fff}
+.hl{background:#e8e8e8}
+/* data-quality chip: defined once, reused identically */
+.chip{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 9px;border-radius:11px;border:1px solid;font-size:12px;white-space:nowrap;vertical-align:middle}
+.chip .ic{font-weight:bold}
+.chip.verified{background:#fff;border:1px solid #444;color:#111}
+.chip.estimated{background:#f6f6f6;border:1px dotted #444;color:#333}
+.chip.user_reported{background:#ececec;border:1px dashed #444;color:#222}
+.chip.simulated{background:repeating-linear-gradient(135deg,#f4f4f4 0 4px,#e2e2e2 4px 8px);border:1px solid #777;color:#333}
+.chip.unavailable{background:#d9d9d9;border:1px solid #d9d9d9;color:#666}
+.chip.stale{background:#fff;border:2px dashed #777;color:#555}
+/* callouts and legend */
+.callout{position:absolute;width:24px;height:24px;border-radius:50%;background:var(--dark);color:#fff;font-size:12px;font-weight:bold;display:flex;align-items:center;justify-content:center;border:2px solid #fff;z-index:20}
+.callout.in{position:static;flex:none}
+.legend{background:var(--panel);border:1px solid var(--line);padding:10px 20px 14px}
+.legend.d{width:1440px;columns:2;column-gap:40px}.legend.m{width:390px}
+.legend b{display:block;margin-bottom:4px}
+.legend div.li{display:flex;gap:10px;align-items:flex-start;margin:7px 0;break-inside:avoid;font-size:12px;line-height:1.35}
+.fictional{position:absolute;left:10px;bottom:6px;font-size:11px;color:#666;font-style:italic;z-index:5}
+</style></head><body><h1>03 Place profile (mobile)</h1><p class='note'>Single column; the crowd group is pinned at the bottom.</p><div class="frame-label">Mobile 390 x 844</div><div class="frame m"><header class="app-header"><div class="logo">Spotted</div><div class="search">⌕&nbsp; Search</div><div class="user-menu"><span class="avatar"></span><span class="label">Log in</span></div></header><div class="content" style="top:56px"><div class="a btn flat" style="left:12px;top:8px;width:190px;height:32px;">← Back to results</div><div class="img" style="left:12px;top:46px;width:366px;height:160px"></div><div class="a t" style="left:300px;top:188px;font-size:12px;color:#666;">● ○ ○ ○</div><div class="a t" style="left:12px;top:214px;font-size:22px;font-weight:bold;color:#222;">Cafe Nile Corner</div><div class="a t" style="left:12px;top:244px;font-size:13px;">Cafe · $$ · Open · closes 23:00</div><div class="a btn " style="left:12px;top:268px;width:178px;height:38px;">＋ Add to comparison</div><div class="a btn " style="left:200px;top:268px;width:178px;height:38px;">♡ Save</div><div class="a box" style="left:12px;top:318px;width:366px;height:62px;"><div class="a t" style="left:14px;top:12px;font-size:14px;font-weight:bold;color:#222;">Address</div><div class="a " style="left:352px;top:8px;transform:translateX(-100%)"><span class="chip verified"><span class="ic">✓</span>Verified, 12 Nov</span></div><div class="a t" style="left:14px;top:34px;font-size:12px;">12 Example St, Alexandria</div><div class="a map" style="left:300px;top:30px;width:56px;height:26px;"></div></div><div class="a box" style="left:12px;top:386px;width:366px;height:62px;"><div class="a t" style="left:14px;top:12px;font-size:14px;font-weight:bold;color:#222;">Opening hours</div><div class="a " style="left:352px;top:8px;transform:translateX(-100%)"><span class="chip estimated"><span class="ic">≈</span>Estimated, 1 Nov</span></div><div class="a t" style="left:14px;top:34px;font-size:12px;font-weight:bold;color:#222;">Sat (today) 08:00–23:00 · Open</div><div class="a t" style="left:280px;top:34px;font-size:12px;">Week ▾</div></div><div class="a box" style="left:12px;top:454px;width:366px;height:62px;"><div class="a t" style="left:14px;top:12px;font-size:14px;font-weight:bold;color:#222;">Contact</div><div class="a " style="left:352px;top:8px;transform:translateX(-100%)"><span class="chip unavailable"><span class="ic">–</span>Not available</span></div><div class="a t" style="left:14px;top:34px;font-size:12px;color:#777;">Not available</div></div><div class="a box" style="left:12px;top:522px;width:366px;height:62px;"><div class="a t" style="left:14px;top:12px;font-size:14px;font-weight:bold;color:#222;">Prices</div><div class="a " style="left:352px;top:8px;transform:translateX(-100%)"><span class="chip estimated"><span class="ic">≈</span>Estimated, 1 Nov</span></div><div class="a t" style="left:14px;top:34px;font-size:12px;">$$ · about 60–150 EGP</div></div><div class="a box" style="left:12px;top:590px;width:366px;height:62px;"><div class="a t" style="left:14px;top:12px;font-size:14px;font-weight:bold;color:#222;">Amenities</div><div class="a " style="left:352px;top:8px;transform:translateX(-100%)"><span class="chip verified"><span class="ic">✓</span>Verified, 2 Nov</span></div><div class="a t" style="left:14px;top:34px;font-size:12px;">Wi-Fi · Power outlets</div></div><div class="a " style="left:0px;top:664px;width:390px;height:124px;background:#fff;border-top:1px solid #888"></div><div class="a t" style="left:14px;top:672px;font-size:14px;font-weight:bold;color:#222;">Crowd</div><div class="a " style="left:376px;top:668px;transform:translateX(-100%)"><span class="chip user_reported"><span class="ic">✎</span>User-reported, 25 min ago</span></div><div class="a t" style="left:14px;top:700px;font-size:13px;">Moderate · reported 25 min ago by a user</div><div class="a btn primary" style="left:14px;top:726px;width:362px;height:40px;">Report crowd level</div><div class="callout" style="left:206px;top:8px">1</div><div class="callout" style="left:346px;top:44px">2</div><div class="callout" style="left:330px;top:214px">3</div><div class="callout" style="left:178px;top:262px">4</div><div class="callout" style="left:366px;top:262px">5</div><div class="callout" style="left:2px;top:312px">6</div><div class="callout" style="left:2px;top:380px">7</div><div class="callout" style="left:2px;top:448px">8</div><div class="callout" style="left:2px;top:660px">9</div></div><span class="fictional">Venue names are fictional placeholders</span></div><div class="legend m"><b>Legend: what each numbered callout means (purpose · interaction · requirement IDs)</b><div class="li"><span class="callout in">1</span><span>Back to results with filters kept. FR-2, FR-9.</span></div><div class="li"><span class="callout in">2</span><span>Photo gallery (swipe). FR-10, FR-12.</span></div><div class="li"><span class="callout in">3</span><span>Name, category, price level and open/closed status. FR-10.</span></div><div class="li"><span class="callout in">4</span><span>Add to comparison. FR-13.</span></div><div class="li"><span class="callout in">5</span><span>Save place; guests get a login prompt. FR-16.</span></div><div class="li"><span class="callout in">6</span><span>Each information group has a heading and its own data-quality chip. FR-10, FR-11.</span></div><div class="li"><span class="callout in">7</span><span>Today's hours are shown first; tap to expand the week. FR-10.</span></div><div class="li"><span class="callout in">8</span><span>Not available shown inside the group. FR-12.</span></div><div class="li"><span class="callout in">9</span><span>Crowd group stays pinned at the bottom: level, age of report and report button. FR-18, FR-19.</span></div></div></body></html>
