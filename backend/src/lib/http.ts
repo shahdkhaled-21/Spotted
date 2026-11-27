@@ -1,6 +1,6 @@
 // Small helpers shared by the route files: reading and validating request data.
 import type { Request } from "express";
-import { ApiError } from "./apiError";
+import { AppError } from "../errors";
 
 const MAX_INT = 2_147_483_647; // largest value of a PostgreSQL INTEGER column
 
@@ -11,7 +11,7 @@ export function positiveInt(value: unknown, field: string): number {
     : typeof value === "string" && /^\d+$/.test(value) ? Number(value)
     : NaN;
   if (!Number.isInteger(n) || n < 1 || n > MAX_INT) {
-    throw new ApiError(400, "VALIDATION_ERROR", `${field} must be a whole number of 1 or more.`, [{ field }]);
+    throw new AppError(400, "VALIDATION_ERROR", `${field} must be a whole number of 1 or more.`, [{ field }]);
   }
   return n;
 }
@@ -20,15 +20,15 @@ export function positiveInt(value: unknown, field: string): number {
 export function bodyObject(req: Request): Record<string, unknown> {
   const body: unknown = req.body ?? {};
   if (typeof body !== "object" || body === null || Array.isArray(body)) {
-    throw new ApiError(400, "VALIDATION_ERROR", "The request body must be a JSON object.");
+    throw new AppError(400, "VALIDATION_ERROR", "The request body must be a JSON object.");
   }
   return body as Record<string, unknown>;
 }
 
 /** The user that requireAuth put on the request. */
 export function currentUser(req: Request): { id: number } {
-  const user = (req as Request & { user?: { id: number } }).user;
-  if (!user) throw new ApiError(401, "UNAUTHORIZED", "Please log in to continue.");
+  const user = req.user;
+  if (!user) throw new AppError(401, "UNAUTHORIZED", "Please log in to continue.");
   return user;
 }
 
@@ -42,7 +42,7 @@ export function paging(req: Request): { limit: number; offset: number } {
     if (raw === undefined) return fallback;
     const n = typeof raw === "string" && /^\d+$/.test(raw) ? Number(raw) : NaN;
     if (!Number.isInteger(n) || n < min || n > max) {
-      throw new ApiError(400, "VALIDATION_ERROR", `${name} must be a whole number from ${min} to ${max}.`, [{ field: name }]);
+      throw new AppError(400, "VALIDATION_ERROR", `${name} must be a whole number from ${min} to ${max}.`, [{ field: name }]);
     }
     return n;
   };

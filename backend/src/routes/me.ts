@@ -6,9 +6,9 @@
 import { Router } from "express";
 import type { Pool } from "pg";
 import type { RequestHandler } from "express";
-import { ApiError, asyncHandler } from "../lib/apiError";
+import { AppError, asyncHandler } from "../errors";
 import { bodyObject, currentUser, paging, positiveInt, toIsoUtc } from "../lib/http";
-import type { ListResponse, SavedComparison, SavedPlace, VenueSummary } from "../types/savedplaces&comparisons";
+import type { ListResponse, SavedComparison, SavedPlace, VenueSummary } from "../types/me";
 
 export interface MeDeps {
   pool: Pool;
@@ -40,7 +40,7 @@ export function createMeRouter({ pool, requireAuth, getVenueSummaries }: MeDeps)
     const { id: userId } = currentUser(req);
     const { rows } = await pool.query("SELECT id, name, email FROM users WHERE id = $1", [userId]);
     if (rows.length === 0) {
-      throw new ApiError(404, "NOT_FOUND", "User not found.");
+      throw new AppError(404, "NOT_FOUND", "User not found.");
     }
     res.status(200).json(rows[0]);
   }));
@@ -68,7 +68,7 @@ export function createMeRouter({ pool, requireAuth, getVenueSummaries }: MeDeps)
   router.post("/saved-places", asyncHandler(async (req, res) => {
     const { id: userId } = currentUser(req);
     const venueId = positiveInt(bodyObject(req).venueId, "venueId");
-    if (!(await venueExists(venueId))) throw new ApiError(404, "NOT_FOUND", "This place was not found.");
+    if (!(await venueExists(venueId))) throw new AppError(404, "NOT_FOUND", "This place was not found.");
     // Look first, so 200 versus 201 does not depend on how the database reports a skipped insert.
     // ON CONFLICT DO NOTHING still protects against two requests arriving at the same moment.
     const findSavedAt = async (): Promise<Date | null> => {
@@ -85,9 +85,9 @@ export function createMeRouter({ pool, requireAuth, getVenueSummaries }: MeDeps)
       savedAt = await findSavedAt();
       created = true;
     }
-    if (!savedAt) throw new ApiError(500, "INTERNAL_ERROR", "Something went wrong. Please try again.");
+    if (!savedAt) throw new AppError(500, "INTERNAL_ERROR", "Something went wrong. Please try again.");
     const [summary] = await summariesInOrder([venueId]);
-    if (!summary) throw new ApiError(404, "NOT_FOUND", "This place was not found.");
+    if (!summary) throw new AppError(404, "NOT_FOUND", "This place was not found.");
     const body: SavedPlace = { ...summary, savedAt: toIsoUtc(savedAt) };
     res.status(created ? 201 : 200).json(body);
   }));
@@ -129,22 +129,22 @@ export function createMeRouter({ pool, requireAuth, getVenueSummaries }: MeDeps)
     const body = bodyObject(req);
 
     if (!Array.isArray(body.venueIds)) {
-      throw new ApiError(400, "VALIDATION_ERROR", "venueIds must be a list of place IDs.", [{ field: "venueIds" }]);
+      throw new AppError(400, "VALIDATION_ERROR", "venueIds must be a list of place IDs.", [{ field: "venueIds" }]);
     }
     const ids = body.venueIds.map((v) => positiveInt(v, "venueIds"));
     if (new Set(ids).size !== ids.length) {
-      throw new ApiError(422, "VALIDATION_ERROR", "Choose different places: the same place cannot be compared with itself.", [{ field: "venueIds" }]);
+      throw new AppError(422, "VALIDATION_ERROR", "Choose different places: the same place cannot be compared with itself.", [{ field: "venueIds" }]);
     }
     if (ids.length < 2 || ids.length > 3) {
-      throw new ApiError(422, "VALIDATION_ERROR", "A comparison needs 2 or 3 places.", [{ field: "venueIds", got: ids.length }]);
+      throw new AppError(422, "VALIDATION_ERROR", "A comparison needs 2 or 3 places.", [{ field: "venueIds", got: ids.length }]);
     }
 
     let name: string | null = null;
     if (body.name !== undefined && body.name !== null) {
-      if (typeof body.name !== "string") throw new ApiError(400, "VALIDATION_ERROR", "name must be text.", [{ field: "name" }]);
+      if (typeof body.name !== "string") throw new AppError(400, "VALIDATION_ERROR", "name must be text.", [{ field: "name" }]);
       name = body.name.trim() || null;
       if (name && name.length > MAX_NAME_LENGTH) {
-        throw new ApiError(422, "VALIDATION_ERROR", `The name can have at most ${MAX_NAME_LENGTH} characters.`, [{ field: "name" }]);
+        throw new AppError(422, "VALIDATION_ERROR", `The name can have at most ${MAX_NAME_LENGTH} characters.`, [{ field: "name" }]);
       }
     }
 
@@ -152,7 +152,7 @@ export function createMeRouter({ pool, requireAuth, getVenueSummaries }: MeDeps)
     const found = (await pool.query(`SELECT id FROM venues WHERE id IN (${placeholders})`, ids)).rows as { id: number }[];
     if (found.length !== ids.length) {
       const missing = ids.filter((id) => !found.some((f) => f.id === id));
-      throw new ApiError(422, "VALIDATION_ERROR", "One of the places was not found.", [{ field: "venueIds", missing }]);
+      throw new AppError(422, "VALIDATION_ERROR", "One of the places was not found.", [{ field: "venueIds", missing }]);
     }
 
     // One transaction: a comparison is never saved without its items.
@@ -166,7 +166,7 @@ export function createMeRouter({ pool, requireAuth, getVenueSummaries }: MeDeps)
       compId = c.id; createdAt = c.created_at;
       for (const [position, venueId] of ids.entries()) {
         await client.query(
-          "INSERT INTO saved_comparison_items (comparison_id, venue_id, position) VALUES ($1, $2, $3)", [compId, venueId, position],
+          "INSERT INTO saved_comparison_items (comparison_id, venue_id, position) VALUES ($1, $2, $3)", [compId, venueId, position + 1], // the real schema allows position 1 to 3
         );
       }
       await client.query("COMMIT");
@@ -184,7 +184,7 @@ export function createMeRouter({ pool, requireAuth, getVenueSummaries }: MeDeps)
     const { id: userId } = currentUser(req);
     const id = positiveInt(req.params.id, "id");
     const { rowCount } = await pool.query("DELETE FROM saved_comparisons WHERE id = $1 AND user_id = $2", [id, userId]);
-    if (!rowCount) throw new ApiError(404, "NOT_FOUND", "This comparison was not found.");
+    if (!rowCount) throw new AppError(404, "NOT_FOUND", "This comparison was not found.");
     res.status(204).end();
   }));
 
