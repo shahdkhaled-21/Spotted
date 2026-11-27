@@ -3,8 +3,7 @@ import { NavLink, useNavigate } from 'react-router-dom'
 import { Compass, Scale, Bookmark, MapPin, Loader2, ChevronDown, Check, RotateCcw, Navigation, LogOut } from 'lucide-react'
 import { useUserLocation, ALEXANDRIA_DISTRICTS } from '../hooks/useUserLocation'
 import { getSavedIds } from '../utils/savedStorage'
-import { getMe, logout } from '../api/account'
-import { getToken } from '../api/client'
+import { useAuth } from '../auth/useAuth'
 import { useThemeLanguage, translateDistrict } from '../context/ThemeLanguageContext'
 
 const NAV_LINKS = [
@@ -19,7 +18,7 @@ export default function AppHeader() {
   const { t, language, isRtl } = useThemeLanguage()
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const [savedCount, setSavedCount] = useState(() => getSavedIds().length)
-  const [currentUser, setCurrentUser] = useState<{ id: number; name: string; email: string } | null>(null)
+  const { user: currentUser, logout } = useAuth()
   const [userMenuOpen, setUserMenuOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
   const userMenuRef = useRef<HTMLDivElement>(null)
@@ -28,22 +27,6 @@ export default function AppHeader() {
     const handleSavedChange = () => setSavedCount(getSavedIds().length)
     window.addEventListener('saved-updated', handleSavedChange)
     return () => window.removeEventListener('saved-updated', handleSavedChange)
-  }, [])
-
-  useEffect(() => {
-    const checkAuth = () => {
-      if (getToken()) {
-        getMe()
-          .then((u) => setCurrentUser(u))
-          .catch(() => setCurrentUser(null))
-      } else {
-        setCurrentUser(null)
-      }
-    }
-
-    checkAuth()
-    window.addEventListener('auth-changed', checkAuth)
-    return () => window.removeEventListener('auth-changed', checkAuth)
   }, [])
 
   // Close dropdown on outside click
