@@ -1,6 +1,6 @@
 -- =====================================================================
 -- Spotted: database schema (PostgreSQL 14 or newer)
--- Milestone 1. Owner: Person 5.
+-- Milestone 2. Owner: Nada.
 --
 -- Running this file DROPS and recreates every table, so it is safe to
 -- re-run on a development database and NEVER safe on real data.
