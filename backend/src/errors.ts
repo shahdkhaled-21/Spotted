@@ -1,4 +1,4 @@
-import type { NextFunction, Request, Response } from 'express';
+import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import { ZodError } from 'zod';
 
 /**
@@ -54,4 +54,13 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
   }
   console.error(err); // details stay in the server log, never in the response
   return res.status(500).json(body('INTERNAL_ERROR', 'Something went wrong on the server'));
+}
+
+/** Lets route handlers be async: a rejected promise goes to errorHandler. */
+export function asyncHandler(
+  fn: (req: Request, res: Response, next: NextFunction) => Promise<unknown>,
+): RequestHandler {
+  return (req, res, next) => {
+    fn(req, res, next).catch(next);
+  };
 }

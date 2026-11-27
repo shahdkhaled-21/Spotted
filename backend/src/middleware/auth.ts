@@ -4,7 +4,7 @@ import { unauthorized } from '../errors';
 
 /**
  * Requires "Authorization: Bearer <token>". On success the user id is placed
- * in res.locals.userId (a number). Used by every /me route and by the
+ * in req.user.id (and res.locals.userId) as a number. Used by every /me route and by the
  * crowd-report POST (owned by Person 3).
  */
 export function requireAuth(jwtSecret: string) {
@@ -19,7 +19,7 @@ export function requireAuth(jwtSecret: string) {
       const userId = Number(sub);
       if (!Number.isInteger(userId)) throw new Error('bad subject');
       res.locals.userId = userId;
-      (req as any).user = { id: userId };
+      req.user = { id: userId };
       next();
     } catch {
       next(unauthorized('Invalid or expired token'));
