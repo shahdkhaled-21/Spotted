@@ -41,13 +41,14 @@ Copy `.env.example` to `.env`. Vite reads `.env` variables prefixed with `VITE_`
 ```
 src/
 ├── api/          # Typed API client (auth, venues, crowd reports, saved places)
-├── components/   # MapView, VenueCard, DataQualityBadge, CrowdReportModal, AppHeader, FilterBar
-├── context/      # ThemeLanguageContext (Dark/Light + English/Arabic RTL state & translations)
+├── auth/         # AuthProvider, useAuth, RequireAuth (session restoration & route guard)
+├── components/   # MapView, VenueCard, DataQualityBadge, CrowdReportModal, AppHeader
+├── context/      # ThemeLanguageContext, themeLanguageState, translations (Dark/Light + EN/AR RTL)
 ├── hooks/        # useUserLocation (GPS detection and Alexandria districts)
 ├── mocks/        # Fictional venues and mock API router (used when VITE_USE_MOCKS=true)
 ├── pages/        # ExplorePage, PlaceProfilePage, ComparePage, SavedPage, LoginPage
 ├── types/        # TypeScript models (match docs/api-contract.md)
-├── utils/        # format, time, compareStorage, savedStorage
+├── utils/        # venuePhoto, format, time, compareStorage, savedStorage
 └── config.ts     # Global configuration loader
 ```
 

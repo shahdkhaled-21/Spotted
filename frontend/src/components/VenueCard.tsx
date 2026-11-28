@@ -18,19 +18,9 @@ import { formatDistance, getGoogleMapsUrl } from '../utils/format'
 import { formatRelative } from '../utils/time'
 import { addToCompare, isInCompare, removeFromCompare } from '../utils/compareStorage'
 import { isSaved, toggleSave } from '../utils/savedStorage'
-import { useThemeLanguage, translateAmenity, translateCategory } from '../context/ThemeLanguageContext'
-
-// Curated photo fallback
-const VENUE_PHOTO_MAP: Record<number, string> = {
-  1: 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=600&q=80',
-  2: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=600&q=80',
-  3: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=600&q=80',
-  4: 'https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=600&q=80',
-  5: 'https://images.unsplash.com/photo-1559925393-8be0ec4767c8?auto=format&fit=crop&w=600&q=80',
-  6: 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=600&q=80',
-  7: 'https://images.unsplash.com/photo-1442512595331-e89e73853f31?auto=format&fit=crop&w=600&q=80',
-  8: 'https://images.unsplash.com/photo-1521017432531-fbd92d768814?auto=format&fit=crop&w=600&q=80',
-}
+import { useThemeLanguage } from '../context/themeLanguageState'
+import { translateAmenity, translateCategory } from '../context/translations'
+import { LOCAL_PLACEHOLDER_PHOTO, resolveVenuePhotoUrl } from '../utils/venuePhoto'
 
 // Mock amenities & address data per venue for rich card hover
 const VENUE_EXTRA_DETAILS: Record<
@@ -163,7 +153,7 @@ export default function VenueCard({
     }
   }, [venue.id])
 
-  const photoUrl = venue.primaryPhotoUrl || VENUE_PHOTO_MAP[venue.id] || VENUE_PHOTO_MAP[1]
+  const photoUrl = resolveVenuePhotoUrl(venue.id, venue.primaryPhotoUrl)
   const rawExtra = VENUE_EXTRA_DETAILS[venue.id] || VENUE_EXTRA_DETAILS[1]
   const arExtra = VENUE_EXTRA_DETAILS_AR[venue.id] || VENUE_EXTRA_DETAILS_AR[1]
   const extra = {
@@ -234,6 +224,11 @@ export default function VenueCard({
           <img
             src={photoUrl}
             alt={venue.name}
+            onError={(e) => {
+              if (e.currentTarget.src !== window.location.origin + LOCAL_PLACEHOLDER_PHOTO) {
+                e.currentTarget.src = LOCAL_PLACEHOLDER_PHOTO
+              }
+            }}
             className={`w-full h-full object-cover transition-all duration-300 ${
               isHovered ? 'scale-105 brightness-[0.22] blur-[1px]' : 'brightness-[0.92]'
             }`}

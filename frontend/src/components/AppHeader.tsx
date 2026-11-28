@@ -4,7 +4,8 @@ import { Compass, Scale, Bookmark, MapPin, Loader2, ChevronDown, Check, RotateCc
 import { useUserLocation, ALEXANDRIA_DISTRICTS } from '../hooks/useUserLocation'
 import { getSavedIds } from '../utils/savedStorage'
 import { useAuth } from '../auth/useAuth'
-import { useThemeLanguage, translateDistrict } from '../context/ThemeLanguageContext'
+import { useThemeLanguage } from '../context/themeLanguageState'
+import { translateDistrict } from '../context/translations'
 
 const NAV_LINKS = [
   { to: '/',        key: 'explore' as const, icon: Compass  },

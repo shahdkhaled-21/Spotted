@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
@@ -25,7 +25,9 @@ import { dayName, formatHours, formatPrice, getGoogleMapsUrl } from '../utils/fo
 import { formatRelative } from '../utils/time'
 import { isSaved as checkIsSaved, toggleSave } from '../utils/savedStorage'
 import CrowdReportModal from '../components/CrowdReportModal'
-import { useThemeLanguage, translateAmenity, translateCategory } from '../context/ThemeLanguageContext'
+import { useThemeLanguage } from '../context/themeLanguageState'
+import { translateAmenity, translateCategory, type TranslationKey } from '../context/translations'
+import { LOCAL_PLACEHOLDER_PHOTO, resolveVenuePhotoUrl } from '../utils/venuePhoto'
 
 interface Result {
   id: number
@@ -34,7 +36,7 @@ interface Result {
   notFound: boolean
 }
 
-function openNowBadge(venue: VenueDetail, t: (k: any) => string) {
+function openNowBadge(venue: VenueDetail, t: (k: TranslationKey) => string) {
   if (venue.openNow === null) {
     return (
       <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
@@ -58,13 +60,18 @@ function openNowBadge(venue: VenueDetail, t: (k: any) => string) {
   )
 }
 
+function subscribeSaved(callback: () => void) {
+  window.addEventListener('saved-updated', callback)
+  return () => window.removeEventListener('saved-updated', callback)
+}
+
 export default function PlaceProfilePage() {
   const { t, language, isRtl } = useThemeLanguage()
   const id = Number(useParams().id)
   const location = useLocation()
   const [result, setResult] = useState<Result | null>(null)
   const [attempt, setAttempt] = useState(0)
-  const [isSaved, setIsSaved] = useState(() => checkIsSaved(id))
+  const isSaved = useSyncExternalStore(subscribeSaved, () => checkIsSaved(id))
   const [copied, setCopied] = useState(false)
   const [reportModalOpen, setReportModalOpen] = useState(false)
 
@@ -104,13 +111,6 @@ export default function PlaceProfilePage() {
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
   }
-
-  useEffect(() => {
-    setIsSaved(checkIsSaved(id))
-    const handleSavedChange = () => setIsSaved(checkIsSaved(id))
-    window.addEventListener('saved-updated', handleSavedChange)
-    return () => window.removeEventListener('saved-updated', handleSavedChange)
-  }, [id])
 
   useEffect(() => {
     if (invalidId) return
@@ -179,10 +179,7 @@ export default function PlaceProfilePage() {
               {t('directions')}
             </a>
             <button
-              onClick={() => {
-                const res = toggleSave(id)
-                setIsSaved(res.isSaved)
-              }}
+              onClick={() => toggleSave(id)}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition-all ${
                 isSaved
                   ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800 shadow-2xs'
@@ -258,22 +255,23 @@ export default function PlaceProfilePage() {
             {/* Left 7 Columns: Gallery, Narrative, Amenities */}
             <div className="lg:col-span-7 space-y-6">
               {/* Photo Showcase */}
-              {venue.photos.value && venue.photos.value.length > 0 ? (
-                <div className="aspect-video w-full rounded-xl bg-slate-100 dark:bg-slate-800 overflow-hidden border border-slate-200/90 dark:border-slate-800 shadow-xs relative">
-                  <img
-                    src={venue.photos.value[0].url}
-                    alt={venue.photos.value[0].caption ?? venue.name}
-                    className="w-full h-full object-cover"
-                  />
+              <div className="aspect-video w-full rounded-xl bg-slate-100 dark:bg-slate-800 overflow-hidden border border-slate-200/90 dark:border-slate-800 shadow-xs relative">
+                <img
+                  src={resolveVenuePhotoUrl(venue.id, venue.photos.value?.[0]?.url)}
+                  alt={venue.photos.value?.[0]?.caption ?? venue.name}
+                  onError={(e) => {
+                    if (e.currentTarget.src !== window.location.origin + LOCAL_PLACEHOLDER_PHOTO) {
+                      e.currentTarget.src = LOCAL_PLACEHOLDER_PHOTO
+                    }
+                  }}
+                  className="w-full h-full object-cover"
+                />
+                {venue.photos.value && venue.photos.value.length > 0 && (
                   <div className="absolute bottom-3 end-3 bg-slate-950/70 backdrop-blur-xs text-white text-[11px] font-mono px-2.5 py-1 rounded-md">
                     {venue.photos.value.length} {venue.photos.value.length === 1 ? t('photoSingular') : t('photoPlural')}
                   </div>
-                </div>
-              ) : (
-                <div className="aspect-video w-full rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/90 dark:border-slate-800 flex flex-col items-center justify-center text-slate-400 text-xs font-mono">
-                  {t('noVerifiedPhotos')}
-                </div>
-              )}
+                )}
+              </div>
 
               {/* Description */}
               {venue.description && (

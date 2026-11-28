@@ -20,7 +20,9 @@ import { getGoogleMapsUrl, formatDistance, calculateDistanceKm } from '../utils/
 import DataQualityBadge from '../components/DataQualityBadge'
 import { useUserLocation } from '../hooks/useUserLocation'
 import { getCompareIds, removeFromCompare, addToCompare } from '../utils/compareStorage'
-import { useThemeLanguage, translateAmenity, translateCategory } from '../context/ThemeLanguageContext'
+import { useThemeLanguage } from '../context/themeLanguageState'
+import { translateAmenity, translateCategory, type TranslationKey } from '../context/translations'
+import { LOCAL_PLACEHOLDER_PHOTO, resolveVenuePhotoUrl } from '../utils/venuePhoto'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -43,7 +45,7 @@ function isOpenNow(venue: VenueDetail): boolean | null {
   return nowMin >= openMin && nowMin < closeMin
 }
 
-function getTodayHoursString(venue: VenueDetail, t: (k: any) => string): string {
+function getTodayHoursString(venue: VenueDetail, t: (k: TranslationKey) => string): string {
   const hours = venue.openingHours.value
   if (!hours) return t('hoursUnavailable')
   const todayEntry = hours.find((h) => h.weekday === todayIdx)
@@ -61,12 +63,6 @@ function getClosingHourNumber(venue: VenueDetail): number | null {
   const [h, m] = todayEntry.closesAt.split(':').map(Number)
   return h < 6 ? h + 24 + m / 60 : h + m / 60
 }
-
-const FALLBACK_PHOTOS = [
-  'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=600&q=80',
-  'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=600&q=80',
-  'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=600&q=80',
-]
 
 type GoalFilter = 'all' | 'study' | 'coffee' | 'late'
 
@@ -323,7 +319,7 @@ export default function ComparePage() {
       bestForTags,
       goalMatchVenueIds,
     }
-  }, [venues, distances])
+  }, [venues, distances, t])
 
   // Filter amenities list if "Show Differences Only" is active
   const displayedAmenities = useMemo(() => {
@@ -504,11 +500,9 @@ export default function ComparePage() {
                 : 'md:grid-cols-3'
             } gap-6 items-stretch`}
           >
-            {venues.map((v, index) => {
+            {venues.map((v) => {
               const open = isOpenNow(v)
-              const photo =
-                v.photos.value?.[0]?.url ||
-                FALLBACK_PHOTOS[index % FALLBACK_PHOTOS.length]
+              const photo = resolveVenuePhotoUrl(v.id, v.photos.value?.[0]?.url)
               const crowdVal = v.crowd.value
               const priceVal = v.prices.value
               const venueAmenities = v.amenities.value ?? []
@@ -537,6 +531,11 @@ export default function ComparePage() {
                       <img
                         src={photo}
                         alt={v.name}
+                        onError={(e) => {
+                          if (e.currentTarget.src !== window.location.origin + LOCAL_PLACEHOLDER_PHOTO) {
+                            e.currentTarget.src = LOCAL_PLACEHOLDER_PHOTO
+                          }
+                        }}
                         className="w-full h-full object-cover"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/20" />

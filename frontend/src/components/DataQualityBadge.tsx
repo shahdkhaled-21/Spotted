@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { DataQualityLabel } from '../types/venue'
 import { formatDate, formatRelative } from '../utils/time'
 import { LABEL_STYLES } from './dataQualityConfig'
-import { useThemeLanguage } from '../context/ThemeLanguageContext'
+import { useThemeLanguage } from '../context/themeLanguageState'
 
 const ARABIC_LABELS: Record<DataQualityLabel, { text: string; explanation: string }> = {
   verified: {

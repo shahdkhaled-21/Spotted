@@ -12,7 +12,7 @@ import {
   Loader2,
 } from 'lucide-react'
 import { submitCrowdReport } from '../api/venues'
-import { useThemeLanguage } from '../context/ThemeLanguageContext'
+import { useThemeLanguage } from '../context/themeLanguageState'
 
 interface CrowdReportModalProps {
   venueId: number
@@ -22,7 +22,12 @@ interface CrowdReportModalProps {
   onSuccess: (report: { level: 'quiet' | 'moderate' | 'busy'; reportedAt: string }) => void
 }
 
-export default function CrowdReportModal({
+export default function CrowdReportModal(props: CrowdReportModalProps) {
+  if (!props.isOpen) return null
+  return <CrowdReportModalContent {...props} />
+}
+
+function CrowdReportModalContent({
   venueId,
   venueName,
   isOpen,
@@ -39,21 +44,6 @@ export default function CrowdReportModal({
   const [submitting, setSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   const [error, setError] = useState<string | null>(null)
-
-  // Reset form when modal opens
-  useEffect(() => {
-    if (isOpen) {
-      setStep(1)
-      setCrowdLevel('moderate')
-      setNoiseLevel('normal')
-      setHasOutlets(true)
-      setHasWifi(true)
-      setNote('')
-      setSubmitting(false)
-      setSubmitted(false)
-      setError(null)
-    }
-  }, [isOpen])
 
   // ESC key to close
   useEffect(() => {

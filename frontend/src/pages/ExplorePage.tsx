@@ -11,7 +11,8 @@ import MapView from '../components/MapView'
 import VenueCard from '../components/VenueCard'
 import type { VenueSummary } from '../types/venue'
 import { useUserLocation } from '../hooks/useUserLocation'
-import { useThemeLanguage, translateCategory } from '../context/ThemeLanguageContext'
+import { useThemeLanguage } from '../context/themeLanguageState'
+import { translateCategory } from '../context/translations'
 
 export default function ExplorePage() {
   const userLoc = useUserLocation()

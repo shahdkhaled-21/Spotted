@@ -28,19 +28,9 @@ import { addToCompare, isInCompare, removeFromCompare } from '../utils/compareSt
 import { getGoogleMapsUrl, formatDistance } from '../utils/format'
 import { useUserLocation } from '../hooks/useUserLocation'
 import MapView from '../components/MapView'
-import { useThemeLanguage, translateCategory, translateDistrict } from '../context/ThemeLanguageContext'
-
-// Curated photos matching VenueCard
-const VENUE_PHOTO_MAP: Record<number, string> = {
-  1: 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=600&q=80',
-  2: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=600&q=80',
-  3: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=600&q=80',
-  4: 'https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=600&q=80',
-  5: 'https://images.unsplash.com/photo-1559925393-8be0ec4767c8?auto=format&fit=crop&w=600&q=80',
-  6: 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=600&q=80',
-  7: 'https://images.unsplash.com/photo-1442512595331-e89e73853f31?auto=format&fit=crop&w=600&q=80',
-  8: 'https://images.unsplash.com/photo-1521017432531-fbd92d768814?auto=format&fit=crop&w=600&q=80',
-}
+import { useThemeLanguage } from '../context/themeLanguageState'
+import { translateCategory, translateDistrict } from '../context/translations'
+import { LOCAL_PLACEHOLDER_PHOTO, resolveVenuePhotoUrl } from '../utils/venuePhoto'
 
 const VENUE_DISTRICTS: Record<number, string> = {
   1: 'Sidi Gaber',
@@ -359,7 +349,7 @@ export default function SavedPage() {
             </div>
           ) : (
             filteredVenues.map((venue) => {
-              const photo = VENUE_PHOTO_MAP[venue.id] || null
+              const photo = resolveVenuePhotoUrl(venue.id, venue.primaryPhotoUrl)
               const isSelected = venue.id === selectedId
               const userNote = notes[venue.id] || ''
               const inComp = isInCompare(venue.id)
@@ -378,13 +368,16 @@ export default function SavedPage() {
                   {/* Top: Photo thumbnail + Header details */}
                   <div className="flex items-start gap-3">
                     <div className="relative w-18 h-18 rounded-lg overflow-hidden bg-slate-100 dark:bg-slate-800 shrink-0">
-                      {photo ? (
-                        <img src={photo} alt={venue.name} className="w-full h-full object-cover" />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-[10px] text-slate-400">
-                          {t('noPhotoYet')}
-                        </div>
-                      )}
+                      <img
+                        src={photo}
+                        alt={venue.name}
+                        onError={(e) => {
+                          if (e.currentTarget.src !== window.location.origin + LOCAL_PLACEHOLDER_PHOTO) {
+                            e.currentTarget.src = LOCAL_PLACEHOLDER_PHOTO
+                          }
+                        }}
+                        className="w-full h-full object-cover"
+                      />
                       <span className="absolute bottom-1 start-1 px-1.5 py-0.2 rounded bg-black/70 text-white font-mono text-[9px] font-bold">
                         {'£'.repeat(venue.priceLevel || 1)}
                       </span>

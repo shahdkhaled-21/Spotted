@@ -1,5 +1,5 @@
 import { Sun, Moon, Globe } from 'lucide-react'
-import { useThemeLanguage } from '../context/ThemeLanguageContext'
+import { useThemeLanguage } from '../context/themeLanguageState'
 
 export default function FloatingAmbientDock() {
   const { toggleTheme, language, toggleLanguage, isDark, isRtl } = useThemeLanguage()

@@ -19,7 +19,7 @@ export function isSaved(id: number): boolean {
 export function toggleSave(id: number): { isSaved: boolean; count: number } {
   const current = getSavedIds()
   let updated: number[]
-  let nowSaved = false
+  let nowSaved: boolean
 
   if (current.includes(id)) {
     updated = current.filter((x) => x !== id)

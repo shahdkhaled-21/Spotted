@@ -4,7 +4,7 @@ import { Lock, Mail, User, ArrowRight, Eye, EyeOff, Loader2, Sparkles } from 'lu
 import { ApiRequestError } from '../api/client'
 import { useAuth } from '../auth/useAuth'
 import { safeNext } from '../auth/safeNext'
-import { useThemeLanguage } from '../context/ThemeLanguageContext'
+import { useThemeLanguage } from '../context/themeLanguageState'
 
 type Field = 'name' | 'email' | 'password'
 type FieldErrors = Partial<Record<Field, string>>
