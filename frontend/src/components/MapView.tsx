@@ -29,8 +29,14 @@ function MapPanController({
   // Pan when venue is selected
   useEffect(() => {
     if (!selectedId) return
+    const size = map.getSize()
+    if (!size.x || !size.y) return
     const target = venues.find((v) => v.id === selectedId)
-    if (target) {
+    if (
+      target &&
+      Number.isFinite(target.location.latitude) &&
+      Number.isFinite(target.location.longitude)
+    ) {
       map.flyTo([target.location.latitude, target.location.longitude], 16, {
         animate: true,
         duration: 1.2,
@@ -46,6 +52,9 @@ function MapPanController({
 
   useEffect(() => {
     if (!locKey || !userLocation) return
+    const size = map.getSize()
+    if (!size.x || !size.y) return
+    if (!Number.isFinite(userLocation.latitude) || !Number.isFinite(userLocation.longitude)) return
     map.flyTo([userLocation.latitude, userLocation.longitude], 14, {
       animate: true,
       duration: 1.2,
