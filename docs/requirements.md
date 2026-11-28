@@ -1,6 +1,6 @@
 # Spotted: requirements.md
 
-**Status:** Updated for Milestone 2 (20 Nov 2026): a Milestone 2 status table was added (Section 1.3a). First version: Milestone 1 submission (14 Nov 2026).
+**Status:** Updated for Milestone 2 (28 Nov 2026): a Milestone 2 status table was added (Section 1.3a) and its results were filled in. First version: Milestone 1 submission (14 Nov 2026).
 **Author:** Mai Khalifa Ibrahim Mohamed Draz (24010760)
 **Shared conventions:** labels, categories, amenities, price levels and times follow the team's shared conventions.
 
@@ -172,46 +172,46 @@ Venue names in brackets (for example [Venue A]) are placeholders. They will be r
 
 Requirements planned for Milestone 2 and how each is checked. The "Start of Milestone 2" column comes from the code audit at the start of the milestone. The last two columns are filled in after the test run in `docs/test-plan-m2.md`.
 
-**Status values:** Pass, Fail, Blocked, Not run. Everything is "Not run" until the test plan has been run.
+**Status values:** Pass, Fail, Blocked, Not run. Results were filled in on 28 Nov 2026 from `docs/test-plan-m2.md`. A requirement is Fail if any of its tests failed. NFR-6 is Not run (T-38 not done) and NFR-7 is Not run (the credit was seen on Explore at 360 px only). NFR-2 is Fail because Explore at 360 px failed and the other widths were not tested.
 
 ### Functional requirements
 
 | ID | Requirement | Start of Milestone 2 | Test | Result | Date |
 |---|---|---|---|---|---|
-| FR-1 | Interactive map with pins | Done in `MapView` | T-01 | Not run | |
-| FR-2a | Pin selects list item | Partial | T-02 | Not run | |
-| FR-2b | List item selects pin | Partial | T-03 | Not run | |
-| FR-2c | Map and list update together | To implement | T-04 | Not run | |
-| FR-3 | Text search | Backend done, interface missing | T-06, T-07 | Not run | |
-| FR-4 | Category filter | Backend done, interface missing | T-08 | Not run | |
-| FR-5 | Price filter | Backend done, interface missing | T-09 | Not run | |
-| FR-6 | Distance filter | Backend done, interface missing | T-10 | Not run | |
-| FR-7 | Open now filter and notice | Backend done, interface missing | T-11, T-12 | Not run | |
-| FR-8 | Amenities filter | Backend done, interface missing | T-13 | Not run | |
-| FR-9 | Filter chips | To implement | T-14 | Not run | |
-| FR-10 | Place profile | Built, failed with the real backend | T-18 to T-27 | Not run | |
-| FR-11 | Label and update time on every group | Components ready, field names did not match | T-19 | Not run | |
-| FR-12 | "Not available" for missing data | Done in `InfoGroup` | T-20 | Not run | |
-| FR-15 | Register, log in, log out | Backend partial, Login page is a placeholder | T-29 to T-34 | Not run | |
-| FR-20 | Simulated data labelled | Done in `DataQualityBadge` | T-21 | Not run | |
-| FR-21 | Sort results | Backend done, interface missing | T-16 | Not run | |
+| FR-1 | Interactive map with pins | Done in `MapView` | T-01 | Pass | 28 Nov 2026 |
+| FR-2a | Pin selects list item | Partial | T-02 | Pass | 28 Nov 2026 |
+| FR-2b | List item selects pin | Partial | T-03 | Pass | 28 Nov 2026 |
+| FR-2c | Map and list update together | To implement | T-04 | Pass | 28 Nov 2026 |
+| FR-3 | Text search | Backend done, interface missing | T-06, T-07 | Fail | 28 Nov 2026 |
+| FR-4 | Category filter | Backend done, interface missing | T-08 | Fail | 28 Nov 2026 |
+| FR-5 | Price filter | Backend done, interface missing | T-09 | Fail | 28 Nov 2026 |
+| FR-6 | Distance filter | Backend done, interface missing | T-10 | Fail | 28 Nov 2026 |
+| FR-7 | Open now filter and notice | Backend done, interface missing | T-11, T-12 | Fail | 28 Nov 2026 |
+| FR-8 | Amenities filter | Backend done, interface missing | T-13 | Fail | 28 Nov 2026 |
+| FR-9 | Filter chips | To implement | T-14 | Fail | 28 Nov 2026 |
+| FR-10 | Place profile | Built, failed with the real backend | T-18 to T-27 | Fail | 28 Nov 2026 |
+| FR-11 | Label and update time on every group | Components ready, field names did not match | T-19 | Pass | 28 Nov 2026 |
+| FR-12 | "Not available" for missing data | Done in `InfoGroup` | T-20 | Pass | 28 Nov 2026 |
+| FR-15 | Register, log in, log out | Backend partial, Login page is a placeholder | T-29 to T-34 | Fail | 28 Nov 2026 |
+| FR-20 | Simulated data labelled | Done in `DataQualityBadge` | T-21 | Pass | 28 Nov 2026 |
+| FR-21 | Sort results | Backend done, interface missing | T-16 | Fail | 28 Nov 2026 |
 
 ### Non-functional requirements
 
 | ID | Requirement | Test | Result | Date |
 |---|---|---|---|---|
-| NFR-1a | Contrast at least 4.5:1 | A-02 | Not run | |
-| NFR-1b | Keyboard only | A-04 | Not run | |
-| NFR-1c | Visible labels on fields | A-06 | Not run | |
-| NFR-1d | Touch targets at least 44 x 44 px | A-03 | Not run | |
-| NFR-2 | 360 px to 1920 px, no sideways scroll | Test plan Section 8 | Not run | |
-| NFR-3a | Filter update under 1 second | T-17 | Not run | |
-| NFR-3b | Map interactive in under 3 seconds | T-17 | Not run | |
-| NFR-4 | Every group labelled | T-28 | Not run | |
-| NFR-5a | Passwords stored as hashes | T-35 | Not run | |
-| NFR-5b | No secrets in the repository | T-35 | Not run | |
-| NFR-6 | Fresh checkout runs in under 15 minutes | T-38 | Not run | |
-| NFR-7 | OpenStreetMap credit visible | Test plan Section 8 | Not run | |
+| NFR-1a | Contrast at least 4.5:1 | A-02 | Fail | 28 Nov 2026 |
+| NFR-1b | Keyboard only | A-04 | Pass | 28 Nov 2026 |
+| NFR-1c | Visible labels on fields | A-06 | Fail | 28 Nov 2026 |
+| NFR-1d | Touch targets at least 44 x 44 px | A-03 | Fail | 28 Nov 2026 |
+| NFR-2 | 360 px to 1920 px, no sideways scroll | Test plan Section 8 | Fail | 28 Nov 2026 |
+| NFR-3a | Filter update under 1 second | T-17 | Pass | 28 Nov 2026 |
+| NFR-3b | Map interactive in under 3 seconds | T-17 | Pass | 28 Nov 2026 |
+| NFR-4 | Every group labelled | T-28 | Pass | 28 Nov 2026 |
+| NFR-5a | Passwords stored as hashes | T-35 | Pass | 28 Nov 2026 |
+| NFR-5b | No secrets in the repository | T-35 | Pass | 28 Nov 2026 |
+| NFR-6 | Fresh checkout runs in under 15 minutes | T-38 | Not run |  |
+| NFR-7 | OpenStreetMap credit visible | Test plan Section 8 | Not run |  |
 
 Requirements FR-13a to FR-14, FR-16 to FR-19b are planned for Milestone 3 and are not tested now.
 
