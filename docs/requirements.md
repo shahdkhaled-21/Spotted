@@ -1,6 +1,7 @@
 # Spotted: requirements.md
 
 **Status:** Updated for Milestone 2 (28 Nov 2026): a Milestone 2 status table was added (Section 1.3a) and its results were filled in. First version: Milestone 1 submission (14 Nov 2026).
+**Milestone 3 (10 Dec 2026):** Section 1.3b added to record final status. Nothing in it is tested yet.
 **Author:** Mai Khalifa Ibrahim Mohamed Draz (24010760)
 **Shared conventions:** labels, categories, amenities, price levels and times follow the team's shared conventions.
 
@@ -214,6 +215,52 @@ Requirements planned for Milestone 2 and how each is checked. The "Start of Mile
 | NFR-7 | OpenStreetMap credit visible | Test plan Section 8 | Not run |  |
 
 Requirements FR-13a to FR-14, FR-16 to FR-19b are planned for Milestone 3 and are not tested now.
+
+---
+
+## 1.3b Milestone 3 status
+
+Test IDs refer to `docs/test-plan-final.md`. Final status is Done, Partly or Not done, filled in after run 2.
+
+| ID | Result in Milestone 2 | Final test | Final status | Evidence |
+|---|---|---|---|---|
+| FR-1 | Pass | T-01 | Not tested yet | |
+| FR-2a | Pass | T-02 | Not tested yet | |
+| FR-2b | Pass | T-03 | Not tested yet | |
+| FR-2c | Pass | T-04 | Not tested yet | |
+| FR-3 | Fail | T-06, T-07 | Not tested yet | |
+| FR-4 | Fail | T-08 | Not tested yet | |
+| FR-5 | Fail | T-09 | Not tested yet | |
+| FR-6 | Fail | T-10 | Not tested yet | |
+| FR-7 | Fail | T-11, T-12 | Not tested yet | |
+| FR-8 | Fail | T-13 | Not tested yet | |
+| FR-9 | Fail | T-14 | Not tested yet | |
+| FR-10 | Fail | T-18 to T-27 | Not tested yet | |
+| FR-11 | Pass | T-19 | Not tested yet | |
+| FR-12 | Pass | T-20 | Not tested yet | |
+| FR-13a | Not planned | T-39 | Not tested yet | |
+| FR-13b | Not planned | T-40 | Not tested yet | |
+| FR-14 | Not planned | T-41 | Not tested yet | |
+| FR-15 | Fail | T-29 to T-34 | Not tested yet | |
+| FR-16 | Not planned | T-42, T-44 | Not tested yet | |
+| FR-17 | Not planned | T-43 | Not tested yet | |
+| FR-18 | Not planned | T-45 | Not tested yet | |
+| FR-19a | Not planned | T-45 | Not tested yet | |
+| FR-19b | Not planned | T-47 | Not tested yet | |
+| FR-20 | Pass | T-21 | Not tested yet | |
+| FR-21 | Fail | T-16 | Not tested yet | |
+| NFR-1a | Fail | A-02 | Not tested yet | |
+| NFR-1b | Pass | A-04 | Not tested yet | |
+| NFR-1c | Fail | A-06 | Not tested yet | |
+| NFR-1d | Fail | A-03 | Not tested yet | |
+| NFR-2 | Fail | Section 8 | Not tested yet | |
+| NFR-3a | Pass | T-17, Section 9 | Not tested yet | |
+| NFR-3b | Pass | Section 9 | Not tested yet | |
+| NFR-4 | Pass | T-28, T-52 | Not tested yet | |
+| NFR-5a | Pass | T-35 | Not tested yet | |
+| NFR-5b | Pass | T-35 | Not tested yet | |
+| NFR-6 | Not run | T-38 | Not tested yet | |
+| NFR-7 | Not run | Section 8 | Not tested yet | |
 
 ---
 
