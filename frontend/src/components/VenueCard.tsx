@@ -224,6 +224,10 @@ export default function VenueCard({
           <img
             src={photoUrl}
             alt={venue.name}
+            width={400}
+            height={240}
+            loading="lazy"
+            decoding="async"
             onError={(e) => {
               if (e.currentTarget.src !== window.location.origin + LOCAL_PLACEHOLDER_PHOTO) {
                 e.currentTarget.src = LOCAL_PLACEHOLDER_PHOTO
