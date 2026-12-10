@@ -10,6 +10,7 @@ import AppHeader from './components/AppHeader'
 import AuthProvider from './auth/AuthProvider'
 import { ThemeLanguageProvider } from './context/ThemeLanguageContext'
 import FloatingAmbientDock from './components/FloatingAmbientDock'
+import StudyLogger from './components/StudyLogger'
 
 export default function App() {
   return (
@@ -32,6 +33,7 @@ export default function App() {
           </main>
           {/* Option C: Floating Ambient Language & Theme Dock */}
           <FloatingAmbientDock />
+          <StudyLogger />
         </div>
       </AuthProvider>
     </ThemeLanguageProvider>
