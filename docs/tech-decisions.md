@@ -118,6 +118,7 @@ MapLibre and Google score higher on location features, but 20 to 40 pins need no
 3. **No bulk downloading, prefetching, offline copies or scraping of tiles.** Only the tiles the user is viewing are loaded.
 4. **No `no-cache` headers** on tile requests; the default browser caching is kept.
 5. **Use the official HTTPS URL** `https://tile.openstreetmap.org/{z}/{x}/{y}.png`, and keep the tile URL and the attribution text configurable through environment variables (`VITE_MAP_TILE_URL`, `VITE_MAP_ATTRIBUTION`), because the policy recommends being able to switch provider without a software update.
+6. **CARTO basemap terms (checked 11 Dec 2026 for Milestone 3 deployment):** CARTO allows free non-commercial use (personal projects, research, teaching) up to 5 million tile requests per month, provided both `© OpenStreetMap contributors` and `© CARTO` attributions remain visible directly on the map. `frontend/src/config.ts` defaults to OpenStreetMap (`tile.openstreetmap.org`), and if CARTO tiles are configured in `.env`, both credits are displayed in the map footer and Leaflet attribution control.
 6. **Light use only.** Heavy use needs prior permission, and the servers are funded by donations with no service guarantee.
 
 **Risks.** No uptime guarantee and possible restriction of heavy use. The traffic here (a handful of testers) is small. If tiles fail during the final demo, change the two environment variables to the fallback provider.
