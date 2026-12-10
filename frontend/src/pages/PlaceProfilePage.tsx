@@ -28,6 +28,7 @@ import CrowdReportModal from '../components/CrowdReportModal'
 import { useThemeLanguage } from '../context/themeLanguageState'
 import { translateAmenity, translateCategory, type TranslationKey } from '../context/translations'
 import { LOCAL_PLACEHOLDER_PHOTO, resolveVenuePhotoUrl } from '../utils/venuePhoto'
+import { getLastExploreUrl } from '../utils/exploreHistory'
 
 interface Result {
   id: number
@@ -77,7 +78,7 @@ export default function PlaceProfilePage() {
 
   // Explore passes its URL (with the filters) as link state: <Link state={{ from }}>.
   // Without it, the button goes to plain Explore.
-  const from = (location.state as { from?: string } | null)?.from ?? '/'
+  const from = (location.state as { from?: string } | null)?.from ?? getLastExploreUrl()
 
   const invalidId = !Number.isInteger(id) || id < 1
 

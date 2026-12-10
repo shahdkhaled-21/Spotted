@@ -44,8 +44,8 @@ export const getCategories = () => request<{ data: NamedItem[] }>('/categories')
 
 export const getAmenities = () => request<{ data: NamedItem[] }>('/amenities')
 
-export const getVenues = (query: VenueQuery = {}) =>
-  request<ListResponse<VenueSummary>>(`/venues${toQueryString(query)}`)
+export const getVenues = (query: VenueQuery = {}, signal?: AbortSignal) =>
+  request<ListResponse<VenueSummary>>(`/venues${toQueryString(query)}`, { signal })
 
 export const getVenue = (id: number) => request<VenueDetail>(`/venues/${id}`)
 

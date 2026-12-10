@@ -1,32 +1,34 @@
 # Contributing to Spotted
 
-This is how the five of us work in one repository without breaking each other's work.
+This is how we work in one repository without breaking each other's work.
 
 ## Who owns what
 
-Work only in your own folders. This avoids merge conflicts.
+Work only in your own folders. Ask the owner before changing someone else's file, and agree on shared files (`ExplorePage.tsx`, `types/venue.ts`, `api-contract.md`).
 
 | Folder or file | Owner |
 |---|---|
-| `frontend/`, root `README.md`, `.gitignore`, `CONTRIBUTING.md` | Shahd |
-| `docs/requirements.md`, `docs/tech-decisions.md`, `docs/data-collection-template.md` | Mai |
-| `design/wireframes/` for Explore, filter panel, place profile | Shams |
-| `design/wireframes/` for compare, login, saved, crowd form, states, and the sitemap in `design/README.md` | Nesma |
+| `frontend/`, root `README.md`, `.gitignore`, `CONTRIBUTING.md`, `.github/` | Shahd |
+| `design/`, accessibility, mobile and screen polish listed in `H-1`–`H-6` | Shams |
 | `backend/`, `docs/er-diagram.md` | Nada |
-| `docs/api-contract.md` | Shahd creates it. Nada may propose changes through a pull request |
+| `docs/requirements.md`, `docs/tech-decisions.md`, `docs/test-plan-final.md`, `docs/user-test-*.md` | Mai |
+| `data/` | Mai collects and checks; Nada imports |
+| `docs/api-contract.md` | Shahd and Nada agree before changing any field or shape |
 
 If you need something changed in someone else's folder, message the owner or open a pull request to them.
 
 ## Branches
 
 - `main` is stable. **Never commit directly to `main`.**
-- Create a branch for each piece of work, named `area/short-name`, for example `docs/requirements`, `design/explore`, `design/compare`, `backend/schema`, `frontend/setup`.
+- Pull `main` every morning.
+- Create one branch per task from `main`, named `feature/<task-id>-<short-name>`, for example `feature/s2-explore-filters`, `feature/n1-deploy-backend`, `feature/h1-accessibility`, `feature/m1-real-data`.
 
 ## Pull requests
 
-1. Push your branch and open a pull request into `main`.
-2. Ask **one teammate** to review it.
-3. Merge using **squash**.
+1. Push your branch and open a pull request into `main` (fill in the pull request template).
+2. Wait for the automatic GitHub Actions check (`.github/workflows/ci.yml`) to pass.
+3. Ask **one teammate** from another area to review it.
+4. Merge using **squash**.
 
 ## Commit messages
 

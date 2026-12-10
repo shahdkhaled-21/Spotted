@@ -1,17 +1,24 @@
 import { useEffect } from 'react'
 import 'leaflet/dist/leaflet.css'
-import { MapContainer, Marker, TileLayer, ZoomControl, useMap } from 'react-leaflet'
+import { MapContainer, Marker, TileLayer, ZoomControl, useMap, useMapEvents } from 'react-leaflet'
 import { config } from '../config'
 import type { VenueSummary } from '../types/venue'
 import { venuePinIcon, userLocationPinIcon } from './venuePin'
 
 const USER_PIN = userLocationPinIcon()
 
+export interface MapArea {
+  lat: number
+  lng: number
+  radiusKm: number
+}
+
 interface Props {
   venues?: VenueSummary[]
   selectedId?: number | null
   onSelect?: (id: number) => void
   userLocation?: { latitude: number; longitude: number } | null
+  onViewportMoved?: (area: MapArea) => void
 }
 
 // Controller component to automatically pan and zoom to selected venue pin or user location changes
@@ -65,11 +72,39 @@ function MapPanController({
   return null
 }
 
+// Notifies ExplorePage only when the user drags or zooms the map manually.
+function MapMoveTracker({ onViewportMoved }: { onViewportMoved?: (area: MapArea) => void }) {
+  const map = useMapEvents({
+    dragend() {
+      emitArea()
+    },
+    zoomend() {
+      emitArea()
+    },
+  })
+
+  function emitArea() {
+    if (!onViewportMoved) return
+    const center = map.getCenter()
+    const bounds = map.getBounds()
+    const halfDiagonalKm = center.distanceTo(bounds.getNorthEast()) / 1000
+    const radiusKm = Math.max(1, Math.min(25, Math.round(halfDiagonalKm * 10) / 10))
+    onViewportMoved({
+      lat: Number(center.lat.toFixed(5)),
+      lng: Number(center.lng.toFixed(5)),
+      radiusKm,
+    })
+  }
+
+  return null
+}
+
 export default function MapView({
   venues = [],
   selectedId = null,
   onSelect,
   userLocation = null,
+  onViewportMoved,
 }: Props) {
   const tileUrl = config.map.tileUrl
   const tileAttribution = config.map.attribution
@@ -101,6 +136,7 @@ export default function MapView({
         selectedId={selectedId}
         userLocation={userLocation}
       />
+      <MapMoveTracker onViewportMoved={onViewportMoved} />
 
       {/* User's Current Location Marker (Pulse Beacon) */}
       {userLocation && (

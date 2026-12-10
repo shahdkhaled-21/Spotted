@@ -134,28 +134,18 @@ export default function LoginPage() {
 
           <div className="relative z-10 space-y-4 pt-6 md:pt-0">
             <div className="p-4 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 space-y-2 shadow-sm">
-              <p className="text-xs leading-relaxed italic text-slate-100">
-                "Spotted helps me navigate Alexandria's coastal cafes with verified crowd signals, actual
-                power outlets, and transparent pricing."
-              </p>
-              <div className="flex items-center gap-2 pt-1 border-t border-white/10 text-[11px]">
-                <span className="w-5 h-5 rounded-full bg-indigo-500 flex items-center justify-center font-bold text-[10px]">
-                  K
-                </span>
-                <span className="font-bold">Karim Mansour</span>
-                <span className="text-slate-300 font-mono">· Stanley Bay</span>
-              </div>
-              <p className="text-[10px] text-slate-300 font-mono">
-                {m('Example quote with a fictional name.', 'اقتباس تجريبي باسم خيالي.')}
+              <p className="text-xs leading-relaxed text-slate-100">
+                {m(
+                  'Every place profile shows where each fact comes from, when it was checked, and when data is unavailable.',
+                  'يعرض ملف كل مكان مصدر كل معلومة، ومتى تم التحقق منها، ومتى تكون غير متوفرة.',
+                )}
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono text-slate-300">
-              <span>✓ {m('Free', 'مجاني')}</span>
+              <span>✓ {m('Source-labelled facts', 'بيانات موثقة المصدر')}</span>
               <span>·</span>
               <span>✓ {m('Time-stamped crowd reports', 'تقارير ازدحام بوقت محدد')}</span>
-              <span>·</span>
-              <span>✓ {m('Alexandria coast', 'ساحل الإسكندرية')}</span>
             </div>
           </div>
         </div>
