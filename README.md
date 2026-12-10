@@ -2,9 +2,9 @@
 
 **Everything you need to know to choose where to go, in one place.**
 
-Spotted is a web app that helps people decide where to go in Alexandria (cafés, quiet study spots, restaurants, and seaside venues) by combining an interactive map, verified venue dossiers, live crowd reports, smart filters, and head-to-head comparison.
+Spotted is a web app that helps people decide where to go in Alexandria (cafés, quiet study spots, restaurants, and seaside venues) by combining an interactive map, source-labelled venue profiles, time-stamped crowd reports, multi-criteria filters, and head-to-head comparison.
 
-Every piece of venue information is explicitly labelled with how far it can be trusted: **Verified, Estimated, User-reported, Simulated, or Unavailable**. Nothing is shown as live unless freshly reported.
+Every piece of venue information is explicitly labelled with how far it can be trusted: **Verified, Estimated, User-reported, Simulated, or Not available**. Nothing is shown as live unless freshly reported (within 120 minutes).
 
 Course project for Human Computer Interaction, Alexandria University, Faculty of Engineering.
 
@@ -89,6 +89,13 @@ Check it works: [http://localhost:4000/api/health](http://localhost:4000/api/hea
 ### Development Test Account
 - **Email:** `dev@spotted.example`
 - **Password:** `SpottedDev#2026`
+
+## Environment Variables
+
+- **Frontend (`frontend/.env`):** `VITE_API_URL`, `VITE_USE_MOCKS`, `VITE_MAP_TILE_URL`, `VITE_MAP_ATTRIBUTION`, `VITE_MAP_MAX_ZOOM`, `VITE_MAP_DEFAULT_LAT`, `VITE_MAP_DEFAULT_LNG`, `VITE_MAP_DEFAULT_ZOOM`.
+- **Backend (`backend/.env`):** `NODE_ENV`, `PORT`, `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `CORS_ORIGIN`, `CROWD_STALE_MINUTES`, `APP_TIMEZONE`.
+- **Live deployment:** `[Add public frontend & API URLs after S-4 / N-1 deployment]`
+- **User-test study logger:** Append `?study=P01` to the URL and press `Ctrl + Shift + L` to time tasks and export interaction counts as CSV.
 
 ---
 
