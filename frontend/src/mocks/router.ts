@@ -69,8 +69,21 @@ function parseVenueQuery(params: URLSearchParams): VenueQuery {
 // Answers the same paths as the real API. Accounts, saved items and crowd
 // reports are added in the next piece.
 export async function mockRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
+  if (options.signal?.aborted) {
+    throw new DOMException('The operation was aborted.', 'AbortError')
+  }
   // A short delay so loading states can be seen and tested.
-  await new Promise((resolve) => setTimeout(resolve, 300))
+  await new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(resolve, 300)
+    options.signal?.addEventListener(
+      'abort',
+      () => {
+        clearTimeout(timer)
+        reject(new DOMException('The operation was aborted.', 'AbortError'))
+      },
+      { once: true },
+    )
+  })
 
   const method = (options.method ?? 'GET').toUpperCase()
   const [pathname, search = ''] = path.split('?')
