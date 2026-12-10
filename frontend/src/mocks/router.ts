@@ -95,6 +95,31 @@ export async function mockRequest<T>(path: string, options: RequestInit = {}): P
     if (pathname === '/amenities') return named(AMENITIES) as T
     if (pathname === '/venues') return listVenues(parseVenueQuery(params)) as T
     if (pathname === '/me') return mockMe(localStorage.getItem('spotted_token')) as T
+    if (pathname === '/me/crowd-reports') {
+      const user = mockMe(localStorage.getItem('spotted_token'))
+      if (!user) throw new ApiRequestError(401, 'UNAUTHORIZED', 'Please log in.')
+      let reportsObj: Record<string, { level: string; reportedAt: string }>
+      try {
+        const raw = localStorage.getItem('spotted_mock_crowd_reports')
+        reportsObj = raw ? JSON.parse(raw) : {}
+      } catch {
+        reportsObj = {}
+      }
+      const data = Object.entries(reportsObj).map(([vid, r], idx) => {
+        const v = MOCK_VENUES.find((m) => m.id === Number(vid))
+        return {
+          id: idx + 1,
+          venueId: Number(vid),
+          venueName: v?.name ?? `Place #${vid}`,
+          venueCategory: v?.category ?? 'Cafe',
+          level: r.level,
+          reportedAt: r.reportedAt,
+          quality: 'user_reported',
+          isStale: Date.now() - new Date(r.reportedAt).getTime() > 120 * 60_000,
+        }
+      })
+      return { data, total: data.length, limit: 50, offset: 0, meta: {} } as T
+    }
 
     const match = pathname.match(/^\/venues\/(\d+)$/)
     if (match) {
@@ -102,6 +127,22 @@ export async function mockRequest<T>(path: string, options: RequestInit = {}): P
       if (!venue) throw new ApiRequestError(404, 'NOT_FOUND', 'Venue not found.')
       return toDetail(venue) as T
     }
+  }
+
+  if (method === 'PATCH' && pathname === '/me') {
+    const user = mockMe(localStorage.getItem('spotted_token'))
+    if (!user) throw new ApiRequestError(401, 'UNAUTHORIZED', 'Please log in.')
+    const body = options.body ? JSON.parse(options.body as string) : {}
+    const updated = {
+      ...user,
+      name: typeof body.name === 'string' && body.name.trim() ? body.name.trim() : user.name,
+    }
+    try {
+      localStorage.setItem('spotted_mock_current_user', JSON.stringify(updated))
+    } catch {
+      // ignore
+    }
+    return updated as T
   }
 
   if (method === 'POST') {

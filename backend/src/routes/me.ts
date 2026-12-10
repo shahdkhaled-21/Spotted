@@ -3,6 +3,7 @@
 //   GET    /me/comparisons            POST /me/comparisons             DELETE /me/comparisons/:id
 // All five are real queries (no stubs). Every route needs a valid token (requireAuth).
 // Responses always carry CURRENT venue data (contract rule 4.5.5): only IDs are stored, never a snapshot.
+import bcrypt from "bcryptjs";
 import { Router } from "express";
 import type { Pool } from "pg";
 import type { RequestHandler } from "express";
@@ -15,11 +16,20 @@ export interface MeDeps {
   requireAuth: RequestHandler;
   /** current VenueSummary objects (with data-quality labels) for these IDs, in any order. */
   getVenueSummaries: (ids: number[]) => Promise<VenueSummary[]>;
+  staleMinutes?: number;
+  now?: () => Date;
 }
 
 const MAX_NAME_LENGTH = 100;
+const BCRYPT_COST = 10;
 
-export function createMeRouter({ pool, requireAuth, getVenueSummaries }: MeDeps): Router {
+export function createMeRouter({
+  pool,
+  requireAuth,
+  getVenueSummaries,
+  staleMinutes = 120,
+  now = () => new Date(),
+}: MeDeps): Router {
   const router = Router();
   router.use(requireAuth);
 
@@ -35,7 +45,7 @@ export function createMeRouter({ pool, requireAuth, getVenueSummaries }: MeDeps)
     return (rowCount ?? 0) > 0;
   }
 
-  // ---------- current user profile (GET /me) ----------
+  // ---------- current user profile (GET /me, PATCH /me) ----------
   router.get("/", asyncHandler(async (req, res) => {
     const { id: userId } = currentUser(req);
     const { rows } = await pool.query("SELECT id, name, email FROM users WHERE id = $1", [userId]);
@@ -43,6 +53,114 @@ export function createMeRouter({ pool, requireAuth, getVenueSummaries }: MeDeps)
       throw new AppError(404, "NOT_FOUND", "User not found.");
     }
     res.status(200).json(rows[0]);
+  }));
+
+  router.patch("/", asyncHandler(async (req, res) => {
+    const { id: userId } = currentUser(req);
+    const body = bodyObject(req);
+
+    const hasName = body.name !== undefined;
+    const hasNewPassword = body.newPassword !== undefined;
+    if (!hasName && !hasNewPassword) {
+      throw new AppError(400, "VALIDATION_ERROR", "Provide a new name or password to update.");
+    }
+
+    let nextName: string | undefined;
+    if (hasName) {
+      if (typeof body.name !== "string" || body.name.trim().length === 0) {
+        throw new AppError(400, "VALIDATION_ERROR", "Name is required.", [{ field: "name" }]);
+      }
+      nextName = body.name.trim();
+      if (nextName.length > MAX_NAME_LENGTH) {
+        throw new AppError(400, "VALIDATION_ERROR", `Name must be at most ${MAX_NAME_LENGTH} characters.`, [{ field: "name" }]);
+      }
+    }
+
+    let nextHash: string | undefined;
+    if (hasNewPassword) {
+      if (typeof body.currentPassword !== "string" || body.currentPassword.length === 0) {
+        throw new AppError(400, "VALIDATION_ERROR", "Current password is required.", [{ field: "currentPassword" }]);
+      }
+      if (typeof body.newPassword !== "string" || body.newPassword.length < 8) {
+        throw new AppError(400, "VALIDATION_ERROR", "New password must be at least 8 characters.", [{ field: "newPassword" }]);
+      }
+      if (Buffer.byteLength(body.newPassword) > 72) {
+        throw new AppError(400, "VALIDATION_ERROR", "New password must be at most 72 bytes.", [{ field: "newPassword" }]);
+      }
+
+      const existing = await pool.query("SELECT password_hash FROM users WHERE id = $1", [userId]);
+      if (existing.rows.length === 0) {
+        throw new AppError(404, "NOT_FOUND", "User not found.");
+      }
+      const matches = await bcrypt.compare(body.currentPassword, existing.rows[0].password_hash as string);
+      if (!matches) {
+        throw new AppError(401, "INVALID_CREDENTIALS", "Current password is incorrect.");
+      }
+      nextHash = await bcrypt.hash(body.newPassword, BCRYPT_COST);
+    }
+
+    const { rows } = await pool.query(
+      `UPDATE users
+       SET name = COALESCE($2, name),
+           password_hash = COALESCE($3, password_hash)
+       WHERE id = $1
+       RETURNING id, name, email`,
+      [userId, nextName ?? null, nextHash ?? null],
+    );
+    if (rows.length === 0) {
+      throw new AppError(404, "NOT_FOUND", "User not found.");
+    }
+    res.status(200).json(rows[0]);
+  }));
+
+  // ---------- user's submitted crowd reports (GET /me/crowd-reports) ----------
+  router.get("/crowd-reports", asyncHandler(async (req, res) => {
+    const { id: userId } = currentUser(req);
+    const { limit, offset } = paging(req);
+    const total = Number(
+      (await pool.query("SELECT COUNT(*) AS n FROM crowd_reports WHERE user_id = $1", [userId])).rows[0].n,
+    );
+    const rows = (
+      await pool.query(
+        `SELECT cr.id,
+                cr.venue_id,
+                v.name AS venue_name,
+                c.name AS venue_category,
+                cr.level,
+                cr.reported_at,
+                cr.quality_label
+         FROM crowd_reports cr
+         JOIN venues v ON v.id = cr.venue_id
+         JOIN categories c ON c.id = v.category_id
+         WHERE cr.user_id = $1
+         ORDER BY cr.reported_at DESC, cr.id DESC
+         LIMIT $2 OFFSET $3`,
+        [userId, limit, offset],
+      )
+    ).rows as {
+      id: number;
+      venue_id: number;
+      venue_name: string;
+      venue_category: string;
+      level: "quiet" | "moderate" | "busy";
+      reported_at: Date;
+      quality_label: "user_reported" | "simulated";
+    }[];
+
+    const cutoffMs = staleMinutes * 60_000;
+    const nowMs = now().getTime();
+    const data = rows.map((r) => ({
+      id: r.id,
+      venueId: r.venue_id,
+      venueName: r.venue_name,
+      venueCategory: r.venue_category,
+      level: r.level,
+      reportedAt: toIsoUtc(r.reported_at),
+      quality: r.quality_label,
+      isStale: nowMs - r.reported_at.getTime() > cutoffMs,
+    }));
+
+    res.status(200).json({ data, total, limit, offset, meta: {} });
   }));
 
   // ---------- saved places ----------
