@@ -23,6 +23,7 @@ import { getCompareIds, removeFromCompare, addToCompare } from '../utils/compare
 import { useThemeLanguage } from '../context/themeLanguageState'
 import { translateAmenity, translateCategory, type TranslationKey } from '../context/translations'
 import { LOCAL_PLACEHOLDER_PHOTO, resolveVenuePhotoUrl } from '../utils/venuePhoto'
+import { getLastExploreUrl } from '../utils/exploreHistory'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -397,7 +398,7 @@ export default function ComparePage() {
                 <span>{t('addPlace')}</span>
               </button>
               <Link
-                to="/"
+                to={getLastExploreUrl()}
                 className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold rounded-xl shadow-2xs transition-colors"
               >
                 {t('browseDirectory')}
