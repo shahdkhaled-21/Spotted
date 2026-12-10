@@ -1,81 +1,142 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import {
   Map as MapIcon,
   ChevronUp,
-  Search,
   SlidersHorizontal,
   Navigation,
+  Search,
 } from 'lucide-react'
-import { getVenues } from '../api/venues'
-import MapView from '../components/MapView'
+import { getVenues, type VenueQuery } from '../api/venues'
+import MapView, { type MapArea } from '../components/MapView'
 import VenueCard from '../components/VenueCard'
+import FilterPanel, { type ReferencePoint } from '../components/FilterPanel'
+import FilterChips from '../components/FilterChips'
 import type { VenueSummary } from '../types/venue'
 import { useUserLocation } from '../hooks/useUserLocation'
+import { useVenueFilters } from '../hooks/useVenueFilters'
 import { useThemeLanguage } from '../context/themeLanguageState'
-import { translateCategory } from '../context/translations'
+
+import { saveLastExploreUrl } from '../utils/exploreHistory'
 
 export default function ExplorePage() {
+  const location = useLocation()
   const userLoc = useUserLocation()
-  const { t, language, isRtl } = useThemeLanguage()
-  const [venues, setVenues] = useState<VenueSummary[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const { t } = useThemeLanguage()
+  const { filters, setFilters, removeFilter, clearAll, activeFilters, count } = useVenueFilters()
+
+  const [fetchState, setFetchState] = useState<{
+    queryKey: string
+    venues: VenueSummary[]
+    excludedCount: number
+    error: string | null
+  }>({
+    queryKey: '',
+    venues: [],
+    excludedCount: 0,
+    error: null,
+  })
   const [selectedId, setSelectedId] = useState<number | null>(null)
 
-  // Map state
   const [mapExpanded, setMapExpanded] = useState(true)
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
+  const [pendingArea, setPendingArea] = useState<MapArea | null>(null)
 
-  // Filter state
-  const [search, setSearch] = useState('')
-  const [selectedCategory, setSelectedCategory] = useState('All Places')
-  const [openNowOnly, setOpenNowOnly] = useState(false)
-  const [maxPrice, setMaxPrice] = useState<number | null>(null)
+  // Remember the current Explore URL (including filters) for "Back to results"
+  useEffect(() => {
+    saveLastExploreUrl(`${location.pathname}${location.search}`)
+  }, [location.pathname, location.search])
+
+  // Debounce text search (300 ms) while keeping other filters immediate
+  const [debouncedQ, setDebouncedQ] = useState(filters.q)
+  const prevQRef = useRef(filters.q)
 
   useEffect(() => {
-    getVenues()
-      .then((res) => setVenues(res.data))
-      .catch((e: Error) => setError(e.message))
-      .finally(() => setLoading(false))
-  }, [])
+    if (prevQRef.current === filters.q) return
+    prevQRef.current = filters.q
+    const timer = setTimeout(() => {
+      setDebouncedQ(filters.q)
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [filters.q])
 
-  // Derive unique categories
-  const categories = useMemo(() => {
-    const set = new Set<string>()
-    venues.forEach((v) => {
-      if (v.category) set.add(v.category)
+  const apiQuery: VenueQuery = useMemo(
+    () => ({
+      q: debouncedQ,
+      category: filters.category,
+      priceMin: filters.priceMin,
+      priceMax: filters.priceMax,
+      amenities: filters.amenities,
+      openNow: filters.openNow,
+      lat: filters.lat,
+      lng: filters.lng,
+      maxDistanceKm: filters.maxDistanceKm,
+      sort: filters.sort,
+    }),
+    [
+      debouncedQ,
+      filters.category,
+      filters.priceMin,
+      filters.priceMax,
+      filters.amenities,
+      filters.openNow,
+      filters.lat,
+      filters.lng,
+      filters.maxDistanceKm,
+      filters.sort,
+    ],
+  )
+
+  const currentQueryKey = useMemo(() => JSON.stringify(apiQuery), [apiQuery])
+
+  useEffect(() => {
+    const controller = new AbortController()
+
+    getVenues(apiQuery, controller.signal)
+      .then((res) => {
+        setFetchState({
+          queryKey: currentQueryKey,
+          venues: res.data,
+          excludedCount: res.meta?.excludedForUnavailableHours ?? 0,
+          error: null,
+        })
+        setSelectedId((prev) => (prev !== null && res.data.some((v) => v.id === prev) ? prev : null))
+      })
+      .catch((e: Error) => {
+        if (e.name === 'AbortError') return
+        setFetchState((prev) => ({
+          ...prev,
+          queryKey: currentQueryKey,
+          error: e.message,
+        }))
+      })
+
+    return () => controller.abort()
+  }, [apiQuery, currentQueryKey])
+
+  const loading = fetchState.queryKey !== currentQueryKey
+  const venues = fetchState.venues
+  const excludedCount = fetchState.excludedCount
+  const error = fetchState.error
+
+  const referencePoint: ReferencePoint = useMemo(
+    () => ({
+      lat: userLoc.latitude,
+      lng: userLoc.longitude,
+      label: userLoc.district ? `${userLoc.district}` : 'Alexandria Center',
+    }),
+    [userLoc.latitude, userLoc.longitude, userLoc.district],
+  )
+
+  const handleSearchThisArea = () => {
+    if (!pendingArea) return
+    setFilters({
+      lat: pendingArea.lat,
+      lng: pendingArea.lng,
+      maxDistanceKm: pendingArea.radiusKm,
     })
-    return ['All Places', ...Array.from(set)]
-  }, [venues])
-
-  // Client-side filtering logic
-  const filteredVenues = useMemo(() => {
-    return venues.filter((v) => {
-      // 1. Text search
-      if (search.trim()) {
-        const query = search.toLowerCase()
-        const matchName = v.name.toLowerCase().includes(query)
-        const matchCategory = v.category.toLowerCase().includes(query)
-        if (!matchName && !matchCategory) return false
-      }
-
-      // 2. Category
-      if (selectedCategory !== 'All Places' && v.category !== selectedCategory) {
-        return false
-      }
-
-      // 3. Open Now
-      if (openNowOnly && !v.openNow) {
-        return false
-      }
-
-      // 4. Max Price
-      if (maxPrice !== null && (v.priceLevel === null || v.priceLevel > maxPrice)) {
-        return false
-      }
-
-      return true
-    })
-  }, [venues, search, selectedCategory, openNowOnly, maxPrice])
+    setPendingArea(null)
+  }
 
   // Clicking a pin in the map: scroll down to card in the directory
   const handleSelectFromMap = (id: number) => {
@@ -106,23 +167,34 @@ export default function ExplorePage() {
           <h1 className="text-3xl font-black tracking-tight text-slate-900 dark:text-white">
             {t('exploreAlexandria')}
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+          <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
             {t('exploreSubtitle')}
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setMapExpanded(!mapExpanded)}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 rounded-lg text-xs font-bold shadow-2xs transition-colors self-start sm:self-auto cursor-pointer"
-        >
-          <MapIcon className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-          <span>{mapExpanded ? t('collapseMap') : t('showMap')}</span>
-          {mapExpanded ? <ChevronUp className="w-3.5 h-3.5 text-slate-400" /> : null}
-        </button>
+        <div className="flex items-center gap-2 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => setMobileFiltersOpen((prev) => !prev)}
+            className="lg:hidden inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-2 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 rounded-lg text-xs font-bold shadow-2xs transition-colors cursor-pointer"
+          >
+            <SlidersHorizontal className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+            <span>Filters{count > 0 ? ` (${count})` : ''}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setMapExpanded(!mapExpanded)}
+            className="inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-2 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 rounded-lg text-xs font-bold shadow-2xs transition-colors cursor-pointer"
+          >
+            <MapIcon className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+            <span>{mapExpanded ? t('collapseMap') : t('showMap')}</span>
+            {mapExpanded ? <ChevronUp className="w-3.5 h-3.5 text-slate-400" /> : null}
+          </button>
+        </div>
       </div>
 
-      {/* ── 2. Collapsible Panoramic Canvas Leaflet Map (Sub-variant 1A) ── */}
+      {/* ── 2. Collapsible Panoramic Canvas Leaflet Map ── */}
       {mapExpanded && (
         <div
           id="alexandria-map-banner"
@@ -130,172 +202,119 @@ export default function ExplorePage() {
         >
           <div className="relative h-72 sm:h-80 w-full rounded-xl overflow-hidden">
             <MapView
-              venues={filteredVenues}
+              venues={venues}
               selectedId={selectedId}
               onSelect={handleSelectFromMap}
-              userLocation={
-                userLoc.latitude && userLoc.longitude
-                  ? { latitude: userLoc.latitude, longitude: userLoc.longitude }
-                  : null
-              }
+              userLocation={{ latitude: userLoc.latitude, longitude: userLoc.longitude }}
+              onViewportMoved={setPendingArea}
             />
 
             {/* Overlaid Map Pill Header */}
-            <div className="absolute top-3 start-3 z-[10] pointer-events-none">
+            <div className="absolute top-3 start-3 z-[400] pointer-events-none">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs border border-slate-200 dark:border-slate-800 rounded-full text-[11px] font-mono font-bold text-slate-800 dark:text-slate-200 shadow-sm pointer-events-auto">
                 <Navigation className="w-3 h-3 text-indigo-600 dark:text-indigo-400" />
-                <span>{t('coastalPins')} ({filteredVenues.length})</span>
+                <span>
+                  {t('coastalPins')} ({venues.length})
+                </span>
               </span>
             </div>
+
+            {/* Search this area button when map moves */}
+            {pendingArea && (
+              <div className="absolute top-3 end-3 z-[400]">
+                <button
+                  type="button"
+                  onClick={handleSearchThisArea}
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-indigo-700 px-4 text-xs font-bold text-white shadow-md hover:bg-indigo-800 cursor-pointer transition-colors"
+                >
+                  <Search className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Search this area</span>
+                </button>
+              </div>
+            )}
           </div>
-          <div className="flex items-center justify-between px-3 py-1.5 text-[11px] font-mono text-slate-400 dark:text-slate-500 bg-slate-50/50 dark:bg-slate-900/50 rounded-b-xl">
+
+          <div className="flex items-center justify-between px-3 py-1.5 text-[11px] font-mono text-slate-600 dark:text-slate-400 bg-slate-50/50 dark:bg-slate-900/50 rounded-b-xl">
             <span>{t('mapFooterTip')}</span>
             <span>CARTO · OpenStreetMap</span>
           </div>
         </div>
       )}
 
-      {/* ── 3. Unified Docked Search & Filter Command Bar ── */}
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 p-4 shadow-xs space-y-3 transition-colors">
-        {/* Search Input and Action Buttons */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-          <div className="relative flex-1">
-            <Search className="w-4 h-4 text-slate-400 absolute start-3.5 top-3" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={t('searchPlaceholder')}
-              className="w-full ps-10 pe-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs placeholder:text-slate-400 dark:placeholder:text-slate-500 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-600/30 focus:border-indigo-600 transition-all font-medium"
-            />
-            {search && (
-              <button
-                onClick={() => setSearch('')}
-                className="absolute end-3 top-2 text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 font-semibold cursor-pointer"
-              >
-                {t('clear')}
-              </button>
-            )}
-          </div>
+      {/* ── 3. Filter Sidebar + Results Grid ── */}
+      <div className="grid grid-cols-1 lg:grid-cols-[300px_1fr] gap-6 items-start">
+        {/* Filter Panel (always visible on lg+, toggleable on mobile/tablet) */}
+        <aside className={`${mobileFiltersOpen ? 'block' : 'hidden'} lg:block lg:sticky lg:top-20 space-y-3`}>
+          {userLoc.error && (
+            <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950/60 dark:text-amber-200">
+              {userLoc.error} Using {referencePoint.label} for distance.
+            </p>
+          )}
+          <FilterPanel
+            resultCount={loading ? null : venues.length}
+            referencePoint={referencePoint}
+            onApply={() => setMobileFiltersOpen(false)}
+          />
+        </aside>
 
-          <div className="flex items-center gap-2">
-            {/* Open Now Toggle Pill */}
-            <button
-              type="button"
-              onClick={() => setOpenNowOnly(!openNowOnly)}
-              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold border transition-all cursor-pointer ${
-                openNowOnly
-                  ? 'bg-emerald-50 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800 shadow-2xs'
-                  : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-750'
-              }`}
+        {/* Main Results Column */}
+        <div className="space-y-4 min-w-0">
+          <FilterChips
+            activeFilters={activeFilters}
+            resultCount={loading ? null : venues.length}
+            onRemove={removeFilter}
+            onClearAll={clearAll}
+          />
+
+          {filters.openNow && excludedCount > 0 && (
+            <p
+              role="status"
+              className="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-medium text-amber-900 dark:border-amber-900 dark:bg-amber-950/60 dark:text-amber-200"
             >
-              <span
-                className={`w-2 h-2 rounded-full ${
-                  openNowOnly ? 'bg-emerald-500 animate-pulse' : 'bg-slate-300 dark:bg-slate-600'
-                }`}
-              />
-              <span>{t('openNow')}</span>
-            </button>
+              {excludedCount} {excludedCount === 1 ? 'place' : 'places'} left out because their opening hours are not available.
+            </p>
+          )}
 
-            {/* Price Filter Toggle (cycles null -> 1 -> 2 -> 3 -> null) */}
-            <button
-              type="button"
-              onClick={() => {
-                const nextPrice = maxPrice === null ? 1 : maxPrice === 3 ? null : maxPrice + 1
-                setMaxPrice(nextPrice)
-              }}
-              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold border transition-all cursor-pointer ${
-                maxPrice !== null
-                  ? 'bg-indigo-50 dark:bg-indigo-950/80 text-indigo-800 dark:text-indigo-300 border-indigo-300 dark:border-indigo-800 shadow-2xs'
-                  : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-750'
-              }`}
-            >
-              <SlidersHorizontal className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-              <span>{maxPrice !== null ? `${t('price')}: ≤ £${'£'.repeat(maxPrice - 1)}` : t('anyPrice')}</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Horizontal Category Pill Scroller */}
-        <div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none">
-            {categories.map((cat) => {
-              const isAll = cat === 'All Places'
-              const label = isAll ? (isRtl ? 'كل الأماكن' : 'All Places') : translateCategory(cat, language)
-              return (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setSelectedCategory(cat)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
-                    selectedCategory === cat
-                      ? 'bg-indigo-700 text-white shadow-2xs'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200/80 dark:hover:bg-slate-700 border border-transparent'
-                  }`}
-                >
-                  {label}
-                </button>
-              )
-            })}
-          </div>
-
-          <div className="text-[11px] font-mono text-slate-400 dark:text-slate-500 whitespace-nowrap shrink-0">
-            {filteredVenues.length} {t('of')} {venues.length} {t('places')}
-          </div>
-        </div>
-      </div>
-
-      {/* ── 4. Spacious 3-Column Venue Grid ── */}
-      <div>
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-base font-bold text-slate-900 dark:text-white">
-            {t('verifiedDirectory')}
-          </h2>
-          <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
-            {t('showing')} {filteredVenues.length} {filteredVenues.length === 1 ? t('result') : t('results')}
-          </span>
-        </div>
-
-        {loading && (
-          <div className="p-12 text-center bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
-            <p className="text-sm text-slate-500 dark:text-slate-400 animate-pulse">{t('loadingPlaces')}</p>
-          </div>
-        )}
-
-        {error && (
-          <div role="alert" className="p-4 bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-900 rounded-xl text-sm font-medium">
-            {error}
-          </div>
-        )}
-
-        {!loading && filteredVenues.length === 0 && (
-          <div className="p-10 text-center bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2">
-            <p className="text-sm font-bold text-slate-800 dark:text-slate-200">{t('noVenuesMatch')}</p>
-            <p className="text-xs text-slate-400 dark:text-slate-500">{t('tryClearing')}</p>
-            <button
-              onClick={() => {
-                setSearch('')
-                setSelectedCategory('All Places')
-                setOpenNowOnly(false)
-                setMaxPrice(null)
-              }}
-              className="mt-2 px-3.5 py-1.5 bg-indigo-50 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 rounded-lg text-xs font-bold hover:bg-indigo-100 dark:hover:bg-indigo-900 transition-colors cursor-pointer"
-            >
-              {t('resetAllFilters')}
-            </button>
-          </div>
-        )}
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {filteredVenues.map((venue) => (
-            <div key={venue.id} id={`venue-card-${venue.id}`} className="scroll-mt-24">
-              <VenueCard
-                venue={venue}
-                selected={venue.id === selectedId}
-                onSelect={handleSelectFromCard}
-              />
+          {loading && (
+            <div className="p-12 text-center bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
+              <p className="text-sm text-slate-600 dark:text-slate-400 animate-pulse">{t('loadingPlaces')}</p>
             </div>
-          ))}
+          )}
+
+          {error && (
+            <div
+              role="alert"
+              className="p-4 bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-900 rounded-xl text-sm font-medium"
+            >
+              {error}
+            </div>
+          )}
+
+          {!loading && !error && venues.length === 0 && (
+            <div className="p-10 text-center bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2">
+              <p className="text-sm font-bold text-slate-800 dark:text-slate-200">{t('noVenuesMatch')}</p>
+              <p className="text-xs text-slate-600 dark:text-slate-400">{t('tryClearing')}</p>
+              <button
+                type="button"
+                onClick={clearAll}
+                className="mt-2 min-h-[44px] px-4 py-2 bg-indigo-50 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 rounded-lg text-xs font-bold hover:bg-indigo-100 dark:hover:bg-indigo-900 transition-colors cursor-pointer"
+              >
+                {t('resetAllFilters')}
+              </button>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+            {venues.map((venue) => (
+              <div key={venue.id} id={`venue-card-${venue.id}`} className="scroll-mt-24">
+                <VenueCard
+                  venue={venue}
+                  selected={venue.id === selectedId}
+                  onSelect={handleSelectFromCard}
+                />
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </div>
