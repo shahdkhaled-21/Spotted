@@ -1,6 +1,7 @@
 # Spotted: tech-decisions.md
 
 **Status:** Updated for Milestone 2 (20 Nov 2026). First version: Milestone 1 submission (14 Nov 2026).
+**Milestone 3 (10 Dec 2026):** Section 7 added with planned deployment and security decisions.
 **Changes in Milestone 2:** password hashing changed from Argon2id to `bcryptjs` with cost 10 (Section 3); react-leaflet licence decision recorded (Section 5); licence table updated (Section 6).
 **Author:** Mai Khalifa Ibrahim Mohamed Draz (24010760)
 **Decision owners:** Nada (backend, database and everything behind the API), Shahd (map library, tiles, frontend and repository setup).
@@ -179,3 +180,23 @@ Mai checked every row below on 14 Nov 2026. The column "Where the licence is sta
 | Venue data | Own collection | See `data-collection-template.md`, Section 7. | Yes | n/a | n/a |
 
 No library or data source is used if its terms forbid the intended use. Google Maps content is not scraped or copied.
+
+---
+
+## 7. Milestone 3: deployment and security
+
+Planned choices from the Milestone 3 plan. Change "Planned" to "Done" only after testing.
+
+| Decision | Choice | Owner | Status | Risk or note |
+|---|---|---|---|---|
+| Frontend hosting | Static host, free tier: [name] | Shahd | To decide | Check terms. All paths rewrite to `/index.html`. |
+| Backend hosting | Node host, free tier: [name] | Nada | To decide | A sleeping server makes the first request slow. Wake it before sessions. |
+| Databases | Separate development, test and production databases: [provider] | Nada | Planned | Tests must refuse to run against production. |
+| Database connection | `sslmode=verify-full` | Nada | Planned | |
+| Password hashing | `bcryptjs`, cost 10; password length 8 to 72 characters | Nada | Hashing done, length rule planned | See Section 3. |
+| Login token storage | Bearer token in browser storage, 7 days | Nada and Shahd | Kept | An XSS bug could expose it. An httpOnly cookie is awkward across two free domains. |
+| Rate limits | Login 10 per 15 min; register 5 per hour; crowd report 1 per user per venue per 10 min; general API limit | Nada | Planned | Testers may share one network, so adjust if blocked. |
+| Security headers and body limit | `helmet`; request body about 100 kB | Nada | Planned | Check both licences at install and add them to Section 6. |
+| Secrets | Set only in hosting settings; rotate if found in git history | Nada | Planned | NFR-5b. |
+| Map tiles on the public site | [OpenStreetMap or CARTO] | Shahd | To confirm | Section 4 says OpenStreetMap tiles, but the Milestone 3 plan mentions CARTO. Check the code, the terms and the credit. |
+| Language | English; hide the Arabic switch unless complete by 14 Dec | Shams | Default | |
