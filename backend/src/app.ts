@@ -45,6 +45,8 @@ export function createApp({ pool, config, now = () => new Date() }: AppDeps) {
       pool,
       requireAuth: requireAuth(config.jwtSecret),
       getVenueSummaries: (ids) => getVenueSummaries(pool, ids, now, config.crowdStaleMinutes),
+      staleMinutes: config.crowdStaleMinutes,
+      now,
     }),
   );
   app.use('/api', api);

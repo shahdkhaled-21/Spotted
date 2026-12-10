@@ -35,6 +35,32 @@ export const logout = () => setToken(null)
 // Used on page load to restore the session from a stored token.
 export const getMe = () => request<User>('/me')
 
+export interface UpdateProfileBody {
+  name?: string
+  currentPassword?: string
+  newPassword?: string
+}
+
+export const updateProfile = (body: UpdateProfileBody) =>
+  request<User>('/me', {
+    method: 'PATCH',
+    body: JSON.stringify(body),
+  })
+
+export interface UserCrowdReport {
+  id: number
+  venueId: number
+  venueName: string
+  venueCategory: string
+  level: CrowdLevel
+  reportedAt: string
+  quality: 'user_reported' | 'simulated'
+  isStale: boolean
+}
+
+export const getMyCrowdReports = () =>
+  request<ListResponse<UserCrowdReport>>('/me/crowd-reports')
+
 // ---- Saved places ----
 
 export const getSavedPlaces = () => request<ListResponse<SavedPlace>>('/me/saved-places')
