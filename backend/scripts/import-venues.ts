@@ -3,9 +3,14 @@
  * photos, amenities and data_provenance rows (DATA-4).
  *
  *   npm run data:check                       validate only, writes nothing
- *   npm run data:import -- --reset           empty database -> schema + real venues
- *   npm run data:import                      add the venues to a database that already has the schema
- *   options: --file <path>   (default: ../data/venues.csv)
+ *   npm run data:check -- --gate             also fail (exit code 1) if the Milestone 3 targets are not met:
+ *                                            20+ venues, 3+ per category, 70% of groups verified or estimated
+ *   npm run data:import -- --reset           empty database -> schema + real venues (development databases only)
+ *   npm run data:import                      add the venues to a database that already has the schema (production too)
+ *   options: --file <path>        (default: ../data/venues.csv)
+ *            --area a,b,c,d       study area latMin,latMax,lngMin,lngMax (or STUDY_AREA in .env): outside = error
+ *            --report <path>      write a Markdown data-quality report (for the final report, section 4)
+ *            --with-dev-user      with --reset: also create dev@spotted.example (NEVER in production)
  *
  * The fictional seed (npm run db:setup) is kept SEPARATE so the tests keep working:
  * use a second database for the real data, for example
@@ -15,10 +20,12 @@
  */
 import bcrypt from 'bcryptjs';
 import dotenv from 'dotenv';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { Pool, type PoolClient } from 'pg';
-import { AMENITIES, CATEGORIES, parseCsv, summarize, validateRows, type ImportVenue } from './lib/venueCsv';
+import type { PoolClient } from 'pg';
+import { createPool } from '../src/db';
+import { assertCanApplySchema, productionReason } from '../src/lib/dbSafety';
+import { AMENITIES, CATEGORIES, buildReport, parseArea, parseCsv, reportMarkdown, summarize, validateRows, type ImportVenue } from './lib/venueCsv';
 
 dotenv.config();
 
@@ -92,7 +99,16 @@ async function main() {
   }
 
   const today = new Date().toISOString().slice(0, 10);
-  const { venues, errors, warnings } = validateRows(parseCsv(text), today);
+  const areaText = option('--area') ?? process.env.STUDY_AREA;
+  const { venues, errors, warnings } = validateRows(parseCsv(text), today, { area: areaText ? parseArea(areaText) : undefined });
+  // Photos kept in backend/public/photos are served at /photos: the file must exist and stay small.
+  const photoDir = path.resolve(__dirname, '..', 'public');
+  for (const v of venues) {
+    if (v.photos.quality === 'unavailable' || !v.photos.value.url.startsWith('/photos/')) continue;
+    const file = path.join(photoDir, v.photos.value.url);
+    if (!existsSync(file)) warnings.push({ line: v.line, column: 'photo_url', message: `${v.photos.value.url} is not in backend/public/photos yet (the photo will not load).` });
+    else if (statSync(file).size > 400_000) warnings.push({ line: v.line, column: 'photo_url', message: `${v.photos.value.url} is over 400 KB. Resize it (about 800 px wide) so the pages stay fast.` });
+  }
   for (const w of warnings) console.warn(`warning  line ${w.line}${w.column ? ` [${w.column}]` : ''}: ${w.message}`);
   if (errors.length > 0) {
     for (const e of errors) console.error(`ERROR    line ${e.line}${e.column ? ` [${e.column}]` : ''}: ${e.message}`);
@@ -101,6 +117,19 @@ async function main() {
   }
   console.log(`${path.basename(file)} is valid.`);
   for (const line of summarize(venues)) console.log(line);
+  const report = buildReport(venues);
+  const reportFile = option('--report');
+  if (reportFile) {
+    writeFileSync(path.resolve(reportFile), reportMarkdown(venues, warnings, report, today));
+    console.log(`Report written to ${reportFile}`);
+  }
+  if (report.failures.length > 0) {
+    console.log('\nTarget numbers not met yet:');
+    for (const f of report.failures) console.log(`  - ${f}`);
+    if (flag('--gate')) process.exit(1);
+  } else {
+    console.log('\nAll target numbers are met (20+ venues, 3+ per category, 70% labelled).');
+  }
   if (flag('--dry-run')) {
     console.log('\nDry run: nothing was written to the database.');
     return;
@@ -108,10 +137,16 @@ async function main() {
 
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error('DATABASE_URL is not set. Copy .env.example to .env first.');
-  const pool = new Pool({ connectionString: url });
+  const pool = createPool(url);
   const client = await pool.connect();
   try {
+    const prod = productionReason(url, process.env);
+    if (flag('--with-dev-user') && prod) throw new Error(`Refusing to create the development account: ${prod}.`);
     if (flag('--reset')) {
+      const { rows } = await client.query(
+        "SELECT (to_regclass('public.users') IS NOT NULL OR to_regclass('public.venues') IS NOT NULL) AS has_tables",
+      );
+      assertCanApplySchema({ url, env: process.env, hasTables: rows[0].has_tables, withSeed: false });
       await client.query(readFileSync(path.resolve(__dirname, '..', 'db', 'schema.sql'), 'utf8'));
       console.log('Schema recreated (all previous data in this database is gone).');
     } else {
@@ -127,8 +162,8 @@ async function main() {
     await client.query('BEGIN');
     for (const c of CATEGORIES) await client.query('INSERT INTO categories (name) VALUES ($1) ON CONFLICT (name) DO NOTHING', [c]);
     for (const a of AMENITIES) await client.query('INSERT INTO amenities (name) VALUES ($1) ON CONFLICT (name) DO NOTHING', [a]);
-    if (flag('--reset')) {
-      // Development login so the app can be used (documented in backend/README.md).
+    if (flag('--reset') && flag('--with-dev-user')) {
+      // Development login so the app can be used (documented in backend/README.md). Opt-in: its password is public.
       const hash = await bcrypt.hash('SpottedDev#2026', 10);
       await client.query("INSERT INTO users (name, email, password_hash) VALUES ('Dev User', 'dev@spotted.example', $1)", [hash]);
     }

@@ -14,7 +14,7 @@ import type { VenueSummary } from "../src/types/me";
 
 // Same columns and constraints as db/schema.sql (ENUM types become TEXT + CHECK, identity becomes SERIAL).
 const TABLES = `
-CREATE TABLE users (id SERIAL PRIMARY KEY, name TEXT, email TEXT);
+CREATE TABLE users (id SERIAL PRIMARY KEY, name TEXT, email TEXT, password_hash TEXT);
 CREATE TABLE venues (id SERIAL PRIMARY KEY, name TEXT);
 CREATE TABLE saved_places (
   user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
@@ -173,4 +173,54 @@ test("GET /me returns the logged-in user, 401 without a token", async () => {
   assert.equal(r.status, 200);
   assert.deepEqual(r.body, { id: 1, name: "A", email: "a@example.com" });
   assert.equal((await request(app).get("/api/me").set({ "x-test-user": "99" })).status, 404);
+});
+
+// ---- N-2: one report per user per venue per 10 minutes (served from the database, so it survives a restart)
+
+test("crowd reports: the same user cannot report the same venue again within 10 minutes (429), others can", async () => {
+  const first = await request(app).post("/api/venues/3/crowd-reports").set(A).send({ level: "quiet" });
+  assert.equal(first.status, 201);
+
+  const again = await request(app).post("/api/venues/3/crowd-reports").set(A).send({ level: "busy" });
+  assert.equal(again.status, 429);
+  assert.equal(again.body.error.code, "RATE_LIMITED");
+  assert.match(again.body.error.message, /again in \d+ minutes?/);
+  assert.ok(Number(again.headers["retry-after"]) > 0 && Number(again.headers["retry-after"]) <= 600);
+  assert.ok(again.body.error.details[0].retryAfterSeconds > 0);
+
+  // nothing was stored for the refused report, and the stored one is unchanged
+  const list = await request(app).get("/api/venues/3/crowd-reports");
+  assert.equal(list.body.total, 1);
+  assert.equal(list.body.data[0].level, "quiet");
+
+  // another venue, and another user on the same venue, are not affected
+  assert.equal((await request(app).post("/api/venues/4/crowd-reports").set(A).send({ level: "busy" })).status, 201);
+  assert.equal((await request(app).post("/api/venues/3/crowd-reports").set(B).send({ level: "busy" })).status, 201);
+
+  // a report older than the cooldown no longer blocks
+  await pool.query("UPDATE crowd_reports SET reported_at = now() - interval '11 minutes' WHERE venue_id = 3 AND user_id = 1");
+  assert.equal((await request(app).post("/api/venues/3/crowd-reports").set(A).send({ level: "moderate" })).status, 201);
+});
+
+test("crowd reports: a refused report is checked before saving, and a bad level is still a 400 (not a 429)", async () => {
+  assert.equal((await request(app).post("/api/venues/4/crowd-reports").set(A).send({ level: "packed" })).status, 400);
+});
+
+test("crowd reports: two requests at the same moment save only one report", async () => {
+  const [x, y] = await Promise.all([
+    request(app).post("/api/venues/1/crowd-reports").set(B).send({ level: "busy" }),
+    request(app).post("/api/venues/1/crowd-reports").set(B).send({ level: "quiet" }),
+  ]);
+  assert.deepEqual([x.status, y.status].sort(), [201, 429]);
+  const { rows } = await pool.query("SELECT count(*)::int AS n FROM crowd_reports WHERE venue_id = 1 AND user_id = 2");
+  assert.equal(rows[0].n, 1);
+});
+
+test("PATCH /me: a wrong current password is a 400, never a 401 (the frontend logs out on 401)", async () => {
+  const bcrypt = (await import("bcryptjs")).default;
+  await pool.query("UPDATE users SET password_hash = $1 WHERE id = 1", [await bcrypt.hash("longenough1", 4)]);
+  const bad = await request(app).patch("/api/me").set(A).send({ currentPassword: "not-my-password", newPassword: "another-long-one" });
+  assert.equal(bad.status, 400);
+  assert.equal(bad.body.error.code, "VALIDATION_ERROR");
+  assert.equal(bad.body.error.details[0].field, "currentPassword");
 });
