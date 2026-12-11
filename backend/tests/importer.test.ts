@@ -2,7 +2,7 @@
  * Tests for the venue CSV importer's reading and checking (DATA-4). No database needed.
  */
 import { describe, expect, it } from 'vitest';
-import { COLUMNS, parseCsv, summarize, validateRows } from '../scripts/lib/venueCsv';
+import { COLUMNS, CATEGORIES, buildReport, parseArea, parseCsv, reportMarkdown, summarize, validateRows } from '../scripts/lib/venueCsv';
 
 const TODAY = '2026-11-27';
 
@@ -179,5 +179,72 @@ describe('validateRows: the file as a whole', () => {
   it('flags a row with more cells than the header (a comma inside a value without quotes)', () => {
     const text = toCsv([VALID]).trimEnd() + ',extra\r\n';
     expect(validateRows(parseCsv(text), TODAY).errors[0].message).toMatch(/cells but the header has/);
+  });
+});
+
+describe('N-4: study area, duplicates, price check and the quality gate', () => {
+  const area = parseArea('31.19,31.23,29.90,29.95');
+  const inArea = (...rows: Record<string, string>[]) => validateRows(parseCsv(toCsv(rows)), TODAY, { area });
+
+  it('parseArea reads four numbers and rejects nonsense', () => {
+    expect(area).toEqual({ latMin: 31.19, latMax: 31.23, lngMin: 29.9, lngMax: 29.95 });
+    expect(() => parseArea('1,2,3')).toThrow(/four numbers/);
+    expect(() => parseArea('31.3,31.1,29.9,29.95')).toThrow(/latMin < latMax/);
+  });
+  it('with a study area, a venue outside it is an ERROR (without one it stays a warning)', () => {
+    expect(inArea(VALID).errors).toEqual([]);
+    expect(messages(inArea(row({ latitude: '31.30' })))).toMatch(/outside the study area/);
+    expect(messages(inArea(row({ latitude: '29.9249', longitude: '31.2065' })))).toMatch(/outside the study area/);
+    expect(check(row({ latitude: '31.30' })).errors).toEqual([]);
+  });
+  it('rejects a fictional placeholder name in the real data', () => {
+    expect(messages(check(row({ name: 'Example Cafe 1 (fictional)' })))).toMatch(/fictional placeholder/);
+  });
+  it('warns about a repeated address (letter case and punctuation ignored) but does not fail', () => {
+    const r = check(VALID, row({ name: 'Test Cafe Two', address: '1 TEST street,  Alexandria' }));
+    expect(r.errors).toEqual([]);
+    expect(r.warnings.find((w) => w.column === 'address')?.message).toMatch(/line 2/);
+  });
+  it('warns when the price range does not fit the price level', () => {
+    expect(check(row({ price_level: '1', price_min_egp: '300', price_max_egp: '400' })).warnings[0].message).toMatch(/price_level 1 means 0 to 100/);
+    expect(check(row({ price_level: '4', price_min_egp: '60', price_max_egp: '90' })).warnings[0].message).toMatch(/over 500/);
+    expect(check(VALID).warnings).toEqual([]); // level 2 with 60 to 150 overlaps 100 to 250
+  });
+
+  const venuesOf = (rows: Record<string, string>[]) => {
+    const r = validateRows(parseCsv(toCsv(rows)), TODAY);
+    expect(r.errors).toEqual([]);
+    return r;
+  };
+  const dataset = (n: number, over: Record<string, string> = {}) =>
+    Array.from({ length: n }, (_, i) =>
+      row({ name: `Venue ${i}`, address: `${i} Street`, category: CATEGORIES[i % CATEGORIES.length], ...over }),
+    );
+
+  it('the quality gate passes with 20 venues, 3+ per category and enough labelled groups', () => {
+    const r = venuesOf(dataset(20));
+    const report = buildReport(r.venues);
+    expect(report.total).toBe(20);
+    expect(report.perCategory).toEqual({ Cafe: 4, Restaurant: 4, 'Study space': 4, 'Fast food': 4, Dessert: 4 });
+    expect(report.failures).toEqual([]);
+    expect(report.labelledShare).toBe(1);
+  });
+  it('the quality gate names every shortfall', () => {
+    const report = buildReport(venuesOf(dataset(7)).venues);
+    expect(report.failures.join('\n')).toMatch(/Only 7 valid venue/);
+    expect(report.failures.join('\n')).toMatch(/Category Cafe has 2/);
+    const thin = dataset(20, { address_quality: 'unavailable', address: '', address_source: '', photos_quality: 'unavailable', photo_url: '', photo_caption: '', photos_source: '', prices_quality: 'unavailable', price_level: '', price_min_egp: '', price_max_egp: '', prices_source: '', contact_quality: 'unavailable', phone: '', website: '', contact_source: '' });
+    const r = buildReport(venuesOf(thin).venues);
+    expect(r.failures.join('\n')).toMatch(/information groups are verified or estimated/);
+    expect(r.thinVenues).toHaveLength(20);
+    expect(r.noPhoto).toHaveLength(20);
+  });
+  it('writes a Markdown report with counts per category, label and collector', () => {
+    const r = venuesOf(dataset(20));
+    const md = reportMarkdown(r.venues, r.warnings, buildReport(r.venues), '2026-12-14');
+    expect(md).toMatch(/\*\*20 venues\*\*/);
+    expect(md).toMatch(/\| Cafe \| 4 \|/);
+    expect(md).toMatch(/\| Nada \| 20 \|/);
+    expect(md).toMatch(/All target numbers are met/);
   });
 });

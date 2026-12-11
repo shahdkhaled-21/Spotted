@@ -94,7 +94,7 @@ export function createMeRouter({
       }
       const matches = await bcrypt.compare(body.currentPassword, existing.rows[0].password_hash as string);
       if (!matches) {
-        throw new AppError(401, "INVALID_CREDENTIALS", "Current password is incorrect.");
+        throw new AppError(400, "VALIDATION_ERROR", "Current password is incorrect.", [{ field: "currentPassword" }]);
       }
       nextHash = await bcrypt.hash(body.newPassword, BCRYPT_COST);
     }

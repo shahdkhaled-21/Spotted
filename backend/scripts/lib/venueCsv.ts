@@ -60,6 +60,9 @@ export interface ImportVenue {
   photos: Group<{ url: string; caption: string | null }>;
 }
 export interface Issue { line: number; column?: string; message: string }
+/** A rectangle: the study area. Venues outside it are ERRORS (without it, outside Alexandria is only a warning). */
+export interface Area { latMin: number; latMax: number; lngMin: number; lngMax: number }
+export interface ValidateOptions { area?: Area }
 export interface ValidationResult { venues: ImportVenue[]; errors: Issue[]; warnings: Issue[] }
 
 // ---------------------------------------------------------------- CSV parsing
@@ -92,6 +95,19 @@ export function parseCsv(text: string): string[][] {
 
 // ------------------------------------------------------------------ checking
 
+/** Reads "latMin,latMax,lngMin,lngMax" (for example from --area or STUDY_AREA). */
+export function parseArea(text: string): Area {
+  const n = text.split(',').map((s) => Number(s.trim()));
+  if (n.length !== 4 || n.some((x) => !Number.isFinite(x))) throw new Error('The area must be four numbers: latMin,latMax,lngMin,lngMax.');
+  const [latMin, latMax, lngMin, lngMax] = n;
+  if (latMin >= latMax || lngMin >= lngMax) throw new Error('The area needs latMin < latMax and lngMin < lngMax.');
+  return { latMin, latMax, lngMin, lngMax };
+}
+
+/** Meaning of the price levels (docs/data-collection-template.md): 1 under 100 EGP, 2 100-250, 3 250-500, 4 over 500. */
+const PRICE_BANDS: Record<number, [number, number]> = { 1: [0, 100], 2: [100, 250], 3: [250, 500], 4: [500, Infinity] };
+const normalizeAddress = (a: string) => a.toLowerCase().replace(/[\s,.]+/g, ' ').trim();
+
 const SUSPECT_SOURCE = /google\s*maps?|maps\.google|goo\.gl\/maps|tripadvisor/i;
 const ALEXANDRIA = { latMin: 30.95, latMax: 31.5, lngMin: 29.6, lngMax: 30.2 };
 
@@ -103,7 +119,7 @@ function isRealDate(s: string): boolean {
 const pad = (t: string) => (t.length === 4 ? `0${t}` : t);
 
 /** `today` is YYYY-MM-DD; a collection date after it is an error. */
-export function validateRows(table: string[][], today: string): ValidationResult {
+export function validateRows(table: string[][], today: string, options: ValidateOptions = {}): ValidationResult {
   const errors: Issue[] = [];
   const warnings: Issue[] = [];
   const venues: ImportVenue[] = [];
@@ -117,6 +133,7 @@ export function validateRows(table: string[][], today: string): ValidationResult
   const index = new Map(header.map((h, i) => [h, i]));
 
   const seenNames = new Map<string, number>();
+  const seenAddresses = new Map<string, number>();
   table.slice(1).forEach((cells, k) => {
     const line = k + 2;
     const get = (c: Column) => (cells[index.get(c)!] ?? '').trim();
@@ -133,6 +150,7 @@ export function validateRows(table: string[][], today: string): ValidationResult
       if (seenNames.has(key)) err('name', `Duplicate venue name (also on line ${seenNames.get(key)}).`);
       else seenNames.set(key, line);
     }
+    if (/\(fictional\)/i.test(name)) err('name', 'This name marks a fictional placeholder venue. Only real venues belong in the real data.');
     const category = CATEGORIES.find((c) => c.toLowerCase() === get('category').toLowerCase());
     if (!category) err('category', `Category must be one of: ${CATEGORIES.join(', ')}.`);
 
@@ -140,7 +158,12 @@ export function validateRows(table: string[][], today: string): ValidationResult
     const lng = Number(get('longitude'));
     if (get('latitude') === '' || Number.isNaN(lat) || lat < -90 || lat > 90) err('latitude', 'Latitude must be a number between -90 and 90.');
     if (get('longitude') === '' || Number.isNaN(lng) || lng < -180 || lng > 180) err('longitude', 'Longitude must be a number between -180 and 180.');
-    else if (!Number.isNaN(lat) && (lat < ALEXANDRIA.latMin || lat > ALEXANDRIA.latMax || lng < ALEXANDRIA.lngMin || lng > ALEXANDRIA.lngMax)) {
+    else if (!Number.isNaN(lat) && options.area) {
+      const a = options.area;
+      if (lat < a.latMin || lat > a.latMax || lng < a.lngMin || lng > a.lngMax) {
+        err('latitude', `These coordinates are outside the study area (lat ${a.latMin} to ${a.latMax}, lng ${a.lngMin} to ${a.lngMax}). Are latitude and longitude swapped?`);
+      }
+    } else if (!Number.isNaN(lat) && (lat < ALEXANDRIA.latMin || lat > ALEXANDRIA.latMax || lng < ALEXANDRIA.lngMin || lng > ALEXANDRIA.lngMax)) {
       warn('latitude', 'These coordinates are outside Alexandria. Are latitude and longitude swapped?');
     }
 
@@ -173,6 +196,12 @@ export function validateRows(table: string[][], today: string): ValidationResult
     let address: Group<string> | null = null;
     if (addrL?.quality === 'unavailable') address = addrL;
     else if (addrL) address = need('address', 'Address is empty but its label is not unavailable.') ? { ...addrL, value: get('address') } : null;
+    if (address && address.quality !== 'unavailable') {
+      const key = normalizeAddress(address.value);
+      const first = seenAddresses.get(key);
+      if (first !== undefined) warn('address', `The same address is already on line ${first}. Two entries for one place? (Fine if they really share a building.)`);
+      else seenAddresses.set(key, line);
+    }
 
     // contact
     const contactL = label('contact_quality', 'contact_source', ['phone', 'website'], 'Contact');
@@ -204,7 +233,13 @@ export function validateRows(table: string[][], today: string): ValidationResult
         if (v !== null && (!Number.isInteger(v) || v < 0)) { err(c, `${c} must be a whole number of EGP, 0 or more.`); ok = false; }
       }
       if (ok && min !== null && max !== null && min > max) { err('price_min_egp', 'price_min_egp is higher than price_max_egp.'); ok = false; }
-      if (ok) prices = { ...priceL, value: { level, minEgp: min, maxEgp: max } };
+      if (ok) {
+        const [lo, hi] = PRICE_BANDS[level];
+        if ((max !== null && max < lo) || (min !== null && min > hi)) {
+          warn('price_level', `price_level ${level} means ${hi === Infinity ? `over ${lo}` : `${lo} to ${hi}`} EGP, but the range is ${min ?? '?'} to ${max ?? '?'} EGP. Check the level.`);
+        }
+        prices = { ...priceL, value: { level, minEgp: min, maxEgp: max } };
+      }
     }
 
     // amenities
@@ -282,4 +317,76 @@ export function summarize(venues: ImportVenue[]): string[] {
     out.push(`  ${g.padEnd(10)} ${Object.entries(counts).map(([q, n]) => `${q} ${n}`).join(', ')}`);
   }
   return out;
+}
+
+// ------------------------------------------------------------ quality gate
+
+export interface Gate { minVenues: number; minPerCategory: number; minLabelledShare: number }
+/** The Milestone 3 targets: at least 20 venues, 3 per category, 70% of the information groups verified or estimated. */
+export const DEFAULT_GATE: Gate = { minVenues: 20, minPerCategory: 3, minLabelledShare: 0.7 };
+const GROUPS = ['address', 'contact', 'prices', 'amenities', 'hours', 'photos'] as const;
+
+export interface DataReport {
+  total: number;
+  perCategory: Record<string, number>;
+  labelCounts: Record<(typeof GROUPS)[number], Record<string, number>>;
+  /** verified + estimated groups divided by all groups. */
+  labelledShare: number;
+  /** Venues with 3 or more groups labelled unavailable (thin profiles). */
+  thinVenues: { line: number; name: string; unavailable: number }[];
+  noPhoto: string[];
+  failures: string[];
+}
+
+/** Counts per category and label, and checks the target numbers. `failures` is empty when the data passes. */
+export function buildReport(venues: ImportVenue[], gate: Gate = DEFAULT_GATE): DataReport {
+  const perCategory: Record<string, number> = Object.fromEntries(CATEGORIES.map((c) => [c, 0]));
+  for (const v of venues) perCategory[v.category] += 1;
+  const labelCounts = Object.fromEntries(GROUPS.map((g) => [g, {} as Record<string, number>])) as DataReport['labelCounts'];
+  let labelled = 0;
+  const thinVenues: DataReport['thinVenues'] = [];
+  for (const v of venues) {
+    let unavailable = 0;
+    for (const g of GROUPS) {
+      const q = v[g].quality;
+      labelCounts[g][q] = (labelCounts[g][q] ?? 0) + 1;
+      if (q === 'unavailable') unavailable += 1;
+      else labelled += 1;
+    }
+    if (unavailable >= 3) thinVenues.push({ line: v.line, name: v.name, unavailable });
+  }
+  const groupTotal = venues.length * GROUPS.length;
+  const labelledShare = groupTotal === 0 ? 0 : labelled / groupTotal;
+
+  const failures: string[] = [];
+  if (venues.length < gate.minVenues) failures.push(`Only ${venues.length} valid venue(s); at least ${gate.minVenues} are needed.`);
+  for (const c of CATEGORIES) {
+    if (perCategory[c] < gate.minPerCategory) failures.push(`Category ${c} has ${perCategory[c]} venue(s); at least ${gate.minPerCategory} are needed.`);
+  }
+  if (labelledShare < gate.minLabelledShare) {
+    failures.push(`Only ${Math.round(labelledShare * 100)}% of the information groups are verified or estimated; at least ${Math.round(gate.minLabelledShare * 100)}% are needed.`);
+  }
+  return { total: venues.length, perCategory, labelCounts, labelledShare, thinVenues, noPhoto: venues.filter((v) => v.photos.quality === 'unavailable').map((v) => v.name), failures };
+}
+
+/** The report as Markdown, for the final report section "Data collection and data quality". */
+export function reportMarkdown(venues: ImportVenue[], warnings: Issue[], report: DataReport, generatedOn: string): string {
+  const out: string[] = [`# Real venue data report`, '', `Generated ${generatedOn} from data/venues.csv.`, '', `**${report.total} venues**, ${Math.round(report.labelledShare * 100)}% of information groups verified or estimated.`, ''];
+  out.push('## Venues per category', '', '| Category | Venues |', '|---|---|');
+  for (const [c, n] of Object.entries(report.perCategory)) out.push(`| ${c} | ${n} |`);
+  out.push('', '## Quality labels per information group', '', '| Group | verified | estimated | unavailable |', '|---|---|---|---|');
+  for (const g of GROUPS) {
+    const c = report.labelCounts[g];
+    out.push(`| ${g} | ${c.verified ?? 0} | ${c.estimated ?? 0} | ${c.unavailable ?? 0} |`);
+  }
+  out.push('', '## Venues by collector', '', '| Collector | Venues |', '|---|---|');
+  const by = new Map<string, number>();
+  for (const v of venues) by.set(v.collectedBy, (by.get(v.collectedBy) ?? 0) + 1);
+  for (const [who, n] of [...by].sort()) out.push(`| ${who} | ${n} |`);
+  out.push('', '## Checks', '');
+  if (report.failures.length === 0) out.push('- All target numbers are met.');
+  else out.push(...report.failures.map((f) => `- NOT MET: ${f}`));
+  if (report.thinVenues.length) out.push(`- Thin profiles (3 or more groups unavailable): ${report.thinVenues.map((t) => `${t.name} (line ${t.line})`).join(', ')}.`);
+  out.push(`- Warnings reported by the checker: ${warnings.length}.`);
+  return out.join('\n') + '\n';
 }
