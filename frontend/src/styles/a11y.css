@@ -1,0 +1,22 @@
+/* H-1: global accessibility rules. Import once, in main.tsx:  import './styles/a11y.css' */
+
+/* Step 4: respect "reduce motion". CSS animations and transitions become instant. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Step 6: a visible keyboard focus outline everywhere (4.5 to 1 or better in both themes). */
+:focus-visible {
+  outline: 2px solid #4338ca; /* indigo-700 on light backgrounds */
+  outline-offset: 2px;
+}
+.dark :focus-visible {
+  outline-color: #a5b4fc; /* indigo-300 on dark backgrounds */
+}
