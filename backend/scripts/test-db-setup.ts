@@ -18,6 +18,8 @@
 import { parseDbUrl, isLocalHost, isSameDatabase } from '../src/lib/dbSafety';
 import { spawnSync } from 'node:child_process';
 import { Pool } from 'pg';
+import dotenv from 'dotenv';
+dotenv.config();
 
 async function ensureTestDatabase(testUrl: string): Promise<void> {
   const target = parseDbUrl(testUrl);
@@ -47,16 +49,14 @@ async function ensureTestDatabase(testUrl: string): Promise<void> {
 async function main(): Promise<void> {
   const testUrl = process.env.TEST_DATABASE_URL;
   if (!testUrl) {
-    console.error('TEST_DATABASE_URL is not set.');
-    console.error('Add it to backend/.env (copy from .env.example) and point it at a throwaway test database.');
-    console.error('Example: TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/spotted_test');
+    console.error('TEST_DATABASE_URL is not set. Add it to backend/.env.');
     process.exit(1);
   }
 
   // Never run against the production database, even by mistake.
   const prodUrl = process.env.PRODUCTION_DATABASE_URL;
-  if (prodUrl && parseDbUrl(testUrl)?.host === parseDbUrl(prodUrl)?.host && parseDbUrl(testUrl)?.name === parseDbUrl(prodUrl)?.name) {
-    console.error('Refusing to run test setup against the production database (PRODUCTION_DATABASE_URL).');
+  if (prodUrl && isSameDatabase(testUrl, prodUrl)) {
+    console.error('Refusing: TEST_DATABASE_URL is the production database.');
     process.exit(1);
   }
 
@@ -66,23 +66,21 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
-  // TEST_DATABASE_URL must differ from DATABASE_URL. Same host+port+database is refused;
-  // same host with a different database name is fine.
   const dbUrl = process.env.DATABASE_URL;
   if (dbUrl && isSameDatabase(testUrl, dbUrl)) {
-    console.error('Refusing: TEST_DATABASE_URL must not be the same as DATABASE_URL. If you need the same host, use a different database name (e.g., spotted_test vs spotted).');
+    console.error('Refusing: TEST_DATABASE_URL must not be the same database as DATABASE_URL.');
     process.exit(1);
   }
 
   await ensureTestDatabase(testUrl);
-  console.log('About to spawn db-setup.ts against test database.');
 
-  const result = spawnSync('npx', ['tsx', 'scripts/db-setup.ts'], {
+  // shell: true is needed on Windows, where npx is a .cmd file.
+  const result = spawnSync('npx tsx scripts/db-setup.ts', {
     env: { ...process.env, DATABASE_URL: testUrl, ALLOW_DB_RESET: 'true' },
     stdio: 'inherit',
+    shell: true,
   });
-  console.log('db-setup.ts exited with status:', result.status);
-  console.log('db-setup stderr:', result.stderr?.toString() ?? '(none)');
+  if (result.error) console.error('Could not start db-setup:', result.error.message);
 
   process.exit(result.status ?? 1);
 }

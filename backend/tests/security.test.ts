@@ -40,7 +40,7 @@ const withLimits = (over: Partial<Config['rateLimits']>): Config => ({ ...baseCo
 let pool: import('pg').Pool;
 beforeAll(async () => {
   const db = newDb();
-  db.public.none(`CREATE TABLE users (id SERIAL PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL);`);
+  db.public.none(`CREATE TABLE users (id SERIAL PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL, email_verified BOOLEAN NOT NULL DEFAULT FALSE, verification_token_hash TEXT, verification_expires_at TIMESTAMPTZ, reset_token_hash TEXT, reset_expires_at TIMESTAMPTZ);`);
   const hash = bcrypt.hashSync('longenough1', 4);
   db.public.none(`INSERT INTO users (name, email, password_hash) VALUES ('Real', 'real@example.test', '${hash}')`);
   const { Pool } = db.adapters.createPg();
