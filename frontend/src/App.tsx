@@ -34,7 +34,14 @@ export default function App() {
                   <Route path="/login" element={<LoginPage />} />
                   <Route path="/signup" element={<LoginPage />} />
                   <Route path="/register" element={<LoginPage />} />
-                  <Route path="/saved" element={<SavedPage />} />
+                  <Route
+                    path="/saved"
+                    element={
+                      <RequireAuth>
+                        <SavedPage />
+                      </RequireAuth>
+                    }
+                  />
                   <Route
                     path="/profile"
                     element={
