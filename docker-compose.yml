@@ -14,7 +14,7 @@
 #   postgresql://postgres:postgres@localhost:5432/spotted_test
 services:
   postgres:
-    image: postgres:18
+    image: postgres:16
     container_name: spotted-postgres
     ports:
       - "5432:5432"
