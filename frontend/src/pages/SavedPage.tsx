@@ -20,6 +20,7 @@ import type { VenueSummary } from '../types/venue'
 import {
   getSavedIds,
   removeSaved,
+  toggleSave,
   clearAllSaved,
   getSavedNotes,
   setSavedNote,
@@ -27,21 +28,11 @@ import {
 import { addToCompare, isInCompare, removeFromCompare } from '../utils/compareStorage'
 import { getGoogleMapsUrl, formatDistance } from '../utils/format'
 import { useUserLocation } from '../hooks/useUserLocation'
+import SavedComparisons from '../components/SavedComparisons'
 import MapView from '../components/MapView'
 import { useThemeLanguage } from '../context/themeLanguageState'
-import { translateCategory, translateDistrict } from '../context/translations'
+import { translateCategory } from '../context/translations'
 import { LOCAL_PLACEHOLDER_PHOTO, resolveVenuePhotoUrl } from '../utils/venuePhoto'
-
-const VENUE_DISTRICTS: Record<number, string> = {
-  1: 'Sidi Gaber',
-  2: 'Downtown Fouad',
-  3: 'Stanley Bay',
-  4: 'Montaza Corniche',
-  5: 'Smouha',
-  6: 'Mansheya',
-  7: 'Roushdy',
-  8: 'Bahary (Citadel)',
-}
 
 export default function SavedPage() {
   const { t, language, isRtl } = useThemeLanguage()
@@ -53,6 +44,7 @@ export default function SavedPage() {
   const [savedIds, setSavedIds] = useState<number[]>(() => getSavedIds())
   const [notes, setNotes] = useState<Record<number, string>>(() => getSavedNotes())
   const [selectedId, setSelectedId] = useState<number | null>(null)
+  const [undoId, setUndoId] = useState<number | null>(null)
 
   // Filters & State
   const [search, setSearch] = useState('')
@@ -119,9 +111,8 @@ export default function SavedPage() {
       if (search.trim()) {
         const q = search.toLowerCase()
         const matchName = v.name.toLowerCase().includes(q)
-        const matchDistrict = (VENUE_DISTRICTS[v.id] || '').toLowerCase().includes(q)
         const matchNote = notes[v.id]?.toLowerCase().includes(q)
-        if (!matchName && !matchDistrict && !matchNote) return false
+        if (!matchName && !matchNote) return false
       }
       return true
     })
@@ -131,6 +122,13 @@ export default function SavedPage() {
   const handleRemove = (id: number) => {
     removeSaved(id)
     if (selectedId === id) setSelectedId(null)
+    setUndoId(id)
+    window.setTimeout(() => setUndoId((cur) => (cur === id ? null : cur)), 8000)
+  }
+
+  const handleUndo = () => {
+    if (undoId !== null) toggleSave(undoId)
+    setUndoId(null)
   }
 
   const handleClearAll = () => {
@@ -190,10 +188,29 @@ export default function SavedPage() {
     }
   }
 
+  const undoToast =
+    undoId !== null ? (
+      <div
+        role="status"
+        className="fixed bottom-20 start-1/2 -translate-x-1/2 z-50 flex items-center gap-3 rounded-xl bg-slate-900 text-white text-sm px-4 py-2 shadow-lg"
+      >
+        <span>{isRtl ? 'تمت إزالة المكان.' : 'Place removed.'}</span>
+        <button
+          type="button"
+          onClick={handleUndo}
+          className="font-bold underline min-h-11 px-2 cursor-pointer"
+        >
+          {isRtl ? 'تراجع' : 'Undo'}
+        </button>
+      </div>
+    ) : null
+
   // ── EMPTY STATE ──
   if (!loading && savedIds.length === 0) {
     return (
       <div className="max-w-4xl mx-auto py-16 px-4 text-center space-y-6 font-sans">
+        {undoToast}
+        <SavedComparisons />
         <div className="w-20 h-20 mx-auto rounded-3xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-100 dark:border-indigo-800 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shadow-sm">
           <Bookmark className="w-9 h-9 text-indigo-600 dark:text-indigo-400 fill-indigo-100 dark:fill-indigo-950" />
         </div>
@@ -222,6 +239,8 @@ export default function SavedPage() {
 
   return (
     <div className="max-w-7xl mx-auto space-y-4 pb-20 font-sans">
+      {undoToast}
+      <SavedComparisons />
       {/* ── 1. Header Bar with Collection Title & Action Buttons ── */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -403,18 +422,14 @@ export default function SavedPage() {
                       <p className="text-xs text-slate-500 dark:text-slate-400 truncate flex items-center gap-1 mt-0.5">
                         <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
                         <span>
-                          {VENUE_DISTRICTS[venue.id]
-                            ? translateDistrict(VENUE_DISTRICTS[venue.id], language)
-                            : isRtl
-                            ? 'الإسكندرية'
-                            : 'Alexandria'}
+                          {isRtl ? 'الإسكندرية' : 'Alexandria'}
                         </span>
                       </p>
 
                       <div className="flex items-center gap-2 mt-1.5 text-[11px]">
                         <span
                           className={`font-bold flex items-center gap-1 ${
-                            venue.openNow ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-400'
+                            venue.openNow ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-500'
                           }`}
                         >
                           <span
@@ -422,12 +437,12 @@ export default function SavedPage() {
                               venue.openNow ? 'bg-emerald-500 animate-pulse' : 'bg-slate-300'
                             }`}
                           />
-                          {venue.openNow ? t('openNow') : t('closed')}
+                          {venue.openNow === null ? t('hoursUnavailable') : venue.openNow ? t('openNow') : t('closed')}
                         </span>
                         <span className="text-slate-300 dark:text-slate-700">·</span>
                         <span className="text-slate-600 dark:text-slate-400 font-mono text-[10px] capitalize">
                           {t('crowdLabel')}: <strong className="text-slate-800 dark:text-slate-200">
-                            {venue.crowd?.value?.level ? (venue.crowd.value.level === 'quiet' ? t('crowdQuiet') : venue.crowd.value.level === 'moderate' ? t('crowdModerate') : t('crowdBusy')) : t('crowdModerate')}
+                            {venue.crowd?.value?.isStale ? (isRtl ? 'قديم' : 'Out of date') : venue.crowd?.value?.level ? (venue.crowd.value.level === 'quiet' ? t('crowdQuiet') : venue.crowd.value.level === 'moderate' ? t('crowdModerate') : t('crowdBusy')) : t('unreported')}
                           </strong>
                         </span>
                       </div>

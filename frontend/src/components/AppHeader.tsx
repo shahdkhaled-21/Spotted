@@ -46,7 +46,7 @@ export default function AppHeader() {
 
   return (
     <header className="sticky top-0 z-50 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shadow-xs transition-colors">
-      <div className="max-w-7xl mx-auto px-5 py-2.5 flex items-center justify-between">
+      <div className="max-w-7xl mx-auto px-5 py-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
 
         {/* LEFT — Monospace brand + Dynamic Real-time Location Badge */}
         <div className="flex items-center gap-4">
@@ -149,7 +149,7 @@ export default function AppHeader() {
         </div>
 
         {/* MIDDLE — Icon-labeled nav tabs */}
-        <nav aria-label="Main navigation" className="flex items-center gap-1">
+        <nav aria-label="Main navigation" className="flex flex-wrap items-center gap-1">
           {NAV_LINKS.map(({ to, key, icon: Icon }) => (
             <NavLink
               key={to}

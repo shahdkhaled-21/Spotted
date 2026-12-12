@@ -14,8 +14,10 @@ import {
   Footprints,
   SlidersHorizontal,
 } from 'lucide-react'
-import { MOCK_VENUES } from '../mocks/venues'
-import type { VenueDetail } from '../types/venue'
+import { getVenue, getVenues } from '../api/venues'
+import { saveComparison } from '../api/account'
+import { useAuth } from '../auth/useAuth'
+import type { VenueDetail, VenueSummary } from '../types/venue'
 import { getGoogleMapsUrl, formatDistance, calculateDistanceKm } from '../utils/format'
 import DataQualityBadge from '../components/DataQualityBadge'
 import { useUserLocation } from '../hooks/useUserLocation'
@@ -74,12 +76,17 @@ function VenueSelectorModal({
   exclude,
   onClose,
 }: {
-  onSelect: (v: VenueDetail) => void
+  onSelect: (v: VenueSummary) => void
   exclude: number[]
   onClose: () => void
 }) {
   const { t, language } = useThemeLanguage()
-  const all = MOCK_VENUES as VenueDetail[]
+  const [all, setAll] = useState<VenueSummary[]>([])
+  useEffect(() => {
+    getVenues({ limit: 100 })
+      .then((res) => setAll(res.data))
+      .catch(() => setAll([]))
+  }, [])
   const available = all.filter((v) => !exclude.includes(v.id))
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
@@ -114,7 +121,7 @@ function VenueSelectorModal({
                 <div className="min-w-0">
                   <p className="font-bold text-slate-900 dark:text-slate-100 text-sm truncate">{v.name}</p>
                   <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                    {translateCategory(v.category, language)} · {v.address.value ?? (language === 'ar' ? 'الإسكندرية' : 'Alexandria')}
+                    {translateCategory(v.category, language)}
                   </p>
                 </div>
               </button>
@@ -131,7 +138,9 @@ function VenueSelectorModal({
 export default function ComparePage() {
   const { t, language } = useThemeLanguage()
   const userLoc = useUserLocation()
-  const allVenues = MOCK_VENUES as VenueDetail[]
+  const { status: authStatus } = useAuth()
+  const [details, setDetails] = useState<Record<number, VenueDetail>>({})
+  const [saveMsg, setSaveMsg] = useState<string | null>(null)
 
   // Load selected venue IDs strictly from shared compare storage (starts empty if user hasn't added any)
   const [selectedIds, setSelectedIds] = useState<number[]>(() => {
@@ -147,13 +156,36 @@ export default function ComparePage() {
     return () => window.removeEventListener('compare-updated', handleSync)
   }, [])
 
+  // Load each selected venue from the API (one call per venue, at most 3).
+  useEffect(() => {
+    selectedIds
+      .filter((id) => !details[id])
+      .forEach((id) => {
+        getVenue(id)
+          .then((d) => setDetails((prev) => ({ ...prev, [id]: d })))
+          .catch(() => {})
+      })
+  }, [selectedIds, details])
+
   const venues = useMemo(() => {
-    return selectedIds
-      .map((id) => allVenues.find((v) => v.id === id))
-      .filter(Boolean) as VenueDetail[]
-  }, [selectedIds, allVenues])
+    return selectedIds.map((id) => details[id]).filter(Boolean) as VenueDetail[]
+  }, [selectedIds, details])
 
   const [showSelector, setShowSelector] = useState(false)
+
+  async function handleSaveComparison() {
+    if (venues.length < 2) {
+      setSaveMsg(language === 'ar' ? 'اختر مكانين على الأقل.' : 'Choose at least 2 places first.')
+      return
+    }
+    try {
+      await saveComparison(venues.map((v) => v.id))
+      window.dispatchEvent(new Event('comparisons-updated'))
+      setSaveMsg(language === 'ar' ? 'تم حفظ المقارنة في حسابك.' : 'Comparison saved to your account.')
+    } catch {
+      setSaveMsg(language === 'ar' ? 'تعذر حفظ المقارنة.' : 'Could not save the comparison.')
+    }
+  }
   const [activeGoal, setActiveGoal] = useState<GoalFilter>('all')
   const [showDifferencesOnly, setShowDifferencesOnly] = useState(false)
 
@@ -162,7 +194,7 @@ export default function ComparePage() {
     setSelectedIds(updated)
   }
 
-  function handleAddVenue(v: VenueDetail) {
+  function handleAddVenue(v: { id: number }) {
     addToCompare(v.id)
     setSelectedIds((prev) => (prev.includes(v.id) ? prev : [...prev, v.id]))
   }
@@ -363,6 +395,23 @@ export default function ComparePage() {
               <span>{t('differencesOnly')}</span>
             </button>
 
+            {venues.length > 0 &&
+              (authStatus === 'signedIn' ? (
+                <button
+                  onClick={handleSaveComparison}
+                  className="flex items-center gap-1.5 px-3.5 py-2 min-h-11 border border-indigo-300 text-indigo-700 dark:text-indigo-300 text-xs font-bold rounded-lg cursor-pointer"
+                >
+                  {language === 'ar' ? 'حفظ المقارنة' : 'Save comparison'}
+                </button>
+              ) : (
+                <Link
+                  to="/login?next=%2Fcompare"
+                  className="flex items-center gap-1.5 px-3.5 py-2 min-h-11 border border-indigo-300 text-indigo-700 dark:text-indigo-300 text-xs font-bold rounded-lg"
+                >
+                  {language === 'ar' ? 'سجّل الدخول لحفظ المقارنة' : 'Log in to save'}
+                </Link>
+              ))}
+
             {venues.length < 3 && (
               <button
                 onClick={() => setShowSelector(true)}
@@ -377,6 +426,16 @@ export default function ComparePage() {
       </div>
 
       <div className="max-w-7xl mx-auto px-6 pt-6 space-y-6">
+        {saveMsg && (
+          <p role="status" className="text-xs font-bold text-indigo-700 dark:text-indigo-300">
+            {saveMsg}
+          </p>
+        )}
+        {venues.length === 1 && (
+          <p role="status" className="text-xs font-bold text-amber-700 dark:text-amber-300">
+            {language === 'ar' ? 'أضف مكانًا آخر على الأقل للمقارنة (من 2 إلى 3).' : 'Add at least one more place to compare (2 to 3 places).'}
+          </p>
+        )}
         {/* ── Empty State ── */}
         {venues.length === 0 && (
           <div className="max-w-md mx-auto py-24 text-center space-y-5">

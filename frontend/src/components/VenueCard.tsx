@@ -5,11 +5,8 @@ import {
   Navigation,
   Users,
   ArrowRight,
-  CheckCircle2,
   HelpCircle,
   ImageIcon,
-  MapPin,
-  Check,
   ExternalLink,
   Bookmark,
 } from 'lucide-react'
@@ -19,109 +16,9 @@ import { formatRelative } from '../utils/time'
 import { addToCompare, isInCompare, removeFromCompare } from '../utils/compareStorage'
 import { isSaved, toggleSave } from '../utils/savedStorage'
 import { useThemeLanguage } from '../context/themeLanguageState'
-import { translateAmenity, translateCategory } from '../context/translations'
+import { translateCategory } from '../context/translations'
+import DataQualityBadge from './DataQualityBadge'
 import { LOCAL_PLACEHOLDER_PHOTO, resolveVenuePhotoUrl } from '../utils/venuePhoto'
-
-// Mock amenities & address data per venue for rich card hover
-const VENUE_EXTRA_DETAILS: Record<
-  number,
-  { address: string; hours: string; priceRange: string; amenities: string[] }
-> = {
-  1: {
-    address: 'Corniche Rd, Sidi Gaber',
-    hours: '08:00 - 23:00 (Daily)',
-    priceRange: '50 - 140 EGP',
-    amenities: ['Wi-Fi', 'Power Outlets', 'Quiet Room', 'Outdoor'],
-  },
-  2: {
-    address: 'Fouad Street, Downtown',
-    hours: '18:00 - 01:00 (Late Night)',
-    priceRange: '120 - 300 EGP',
-    amenities: ['AC', 'Late Hours', 'Card Payment'],
-  },
-  3: {
-    address: 'Stanley Bay, Alexandria',
-    hours: '09:00 - 22:00 (Closed Fri)',
-    priceRange: '30 - 90 EGP',
-    amenities: ['Fast Wi-Fi', 'Study Desks', 'Silent Zone'],
-  },
-  4: {
-    address: 'Montaza Corniche',
-    hours: '10:00 - 00:00 (Daily)',
-    priceRange: '70 - 180 EGP',
-    amenities: ['Sea View', 'Outdoor Seating', 'Pet Friendly'],
-  },
-  5: {
-    address: 'Smouha Square, Alexandria',
-    hours: '08:30 - 22:00',
-    priceRange: '60 - 150 EGP',
-    amenities: ['Meeting Rooms', 'High-Speed Net', 'Coffee'],
-  },
-  6: {
-    address: 'Mansheya Quarter',
-    hours: '12:00 - 23:30',
-    priceRange: '150 - 400 EGP',
-    amenities: ['Family Seating', 'Air Conditioned'],
-  },
-  7: {
-    address: 'Glim Beach Promenade',
-    hours: '07:30 - 23:00',
-    priceRange: '45 - 110 EGP',
-    amenities: ['Espresso Bar', 'Terrace', 'Wi-Fi'],
-  },
-  8: {
-    address: 'Bahary, Alexandria Citadel',
-    hours: '11:00 - 01:00',
-    priceRange: '80 - 220 EGP',
-    amenities: ['Harbor View', 'Late Kitchen', 'Cards'],
-  },
-}
-
-const VENUE_EXTRA_DETAILS_AR: Record<
-  number,
-  { address: string; hours: string; priceRange: string }
-> = {
-  1: {
-    address: 'طريق الكورنيش، سيدي جابر',
-    hours: '08:00 - 23:00 (يومياً)',
-    priceRange: '50 - 140 ج.م',
-  },
-  2: {
-    address: 'شارع فؤاد، وسط البلد',
-    hours: '18:00 - 01:00 (ليلاً)',
-    priceRange: '120 - 300 ج.م',
-  },
-  3: {
-    address: 'خليج ستانلي، الإسكندرية',
-    hours: '09:00 - 22:00 (مغلق الجمعة)',
-    priceRange: '30 - 90 ج.م',
-  },
-  4: {
-    address: 'كورنيش المنتزه',
-    hours: '10:00 - 00:00 (يومياً)',
-    priceRange: '70 - 180 ج.م',
-  },
-  5: {
-    address: 'ميدان سموحة، الإسكندرية',
-    hours: '08:30 - 22:00',
-    priceRange: '60 - 150 ج.م',
-  },
-  6: {
-    address: 'حي المنشية',
-    hours: '12:00 - 23:30',
-    priceRange: '150 - 400 ج.م',
-  },
-  7: {
-    address: 'ممشى شاطئ جليم',
-    hours: '07:30 - 23:00',
-    priceRange: '45 - 110 ج.م',
-  },
-  8: {
-    address: 'بحري، قلعة قايتباي',
-    hours: '11:00 - 01:00',
-    priceRange: '80 - 220 ج.م',
-  },
-}
 
 interface VenueCardProps {
   venue: VenueSummary
@@ -154,14 +51,7 @@ export default function VenueCard({
   }, [venue.id])
 
   const photoUrl = resolveVenuePhotoUrl(venue.id, venue.primaryPhotoUrl)
-  const rawExtra = VENUE_EXTRA_DETAILS[venue.id] || VENUE_EXTRA_DETAILS[1]
-  const arExtra = VENUE_EXTRA_DETAILS_AR[venue.id] || VENUE_EXTRA_DETAILS_AR[1]
-  const extra = {
-    ...rawExtra,
-    address: isRtl ? arExtra.address : rawExtra.address,
-    hours: isRtl ? arExtra.hours : rawExtra.hours,
-    priceRange: isRtl ? arExtra.priceRange : rawExtra.priceRange,
-  }
+  const priceText = venue.priceLevel ? '£'.repeat(venue.priceLevel) : null
   const googleMapsUrl = getGoogleMapsUrl(
     venue.location.latitude,
     venue.location.longitude,
@@ -299,38 +189,17 @@ export default function VenueCard({
             isHovered ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
           }`}
         >
-          {/* Top Row: Address + Price Range (pe-10 so it doesn't overlap the bookmark icon) */}
-          <div className="space-y-1.5 border-b border-white/15 pb-2.5 pe-10">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-bold text-indigo-300 flex items-center gap-1 font-mono truncate">
-                <MapPin className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
-                <span className="truncate">{extra.address}</span>
+          {/* Top: only values that come from the API, each with its label */}
+          <div className="space-y-2 border-b border-white/15 pb-2.5 pe-10 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-mono font-bold text-emerald-300">
+                {priceText ?? '—'}
               </span>
-              <span className="font-mono text-emerald-300 font-bold bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-500/30 shrink-0 ms-2">
-                {extra.priceRange}
-              </span>
+              <DataQualityBadge label={venue.priceQuality} size="compact" />
             </div>
-            <div className="flex items-center gap-1.5 text-[11px] text-slate-300 font-mono">
-              <Clock className="w-3 h-3 text-slate-400" />
-              <span>{extra.hours}</span>
-            </div>
-          </div>
-
-          {/* Middle: Amenities Checklist Tags */}
-          <div className="space-y-1.5 py-1">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-bold block">
-              {t('featuresAndAmenities')}
-            </span>
-            <div className="flex flex-wrap gap-1.5">
-              {extra.amenities.map((amenity) => (
-                <span
-                  key={amenity}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/10 backdrop-blur-xs text-[11px] text-slate-200 border border-white/10"
-                >
-                  <Check className="w-2.5 h-2.5 text-emerald-400" />
-                  {translateAmenity(amenity, language)}
-                </span>
-              ))}
+            <div className="flex items-center justify-between gap-2 text-[11px] text-slate-200">
+              {renderOpenStatus()}
+              <DataQualityBadge label={venue.openNowQuality} size="compact" />
             </div>
           </div>
 
@@ -341,14 +210,17 @@ export default function VenueCard({
                 <Users className="w-3.5 h-3.5 text-indigo-400" />
                 {t('liveCrowd')}:
                 <strong className="text-white capitalize font-bold ms-1">
-                  {crowd ? (crowd.level === 'quiet' ? t('crowdQuiet') : crowd.level === 'moderate' ? t('crowdModerate') : t('crowdBusy')) : t('unreported')}
+                  {crowd?.isStale ? (isRtl ? 'قديم' : 'Out of date') : crowd ? (crowd.level === 'quiet' ? t('crowdQuiet') : crowd.level === 'moderate' ? t('crowdModerate') : t('crowdBusy')) : t('unreported')}
                 </strong>
               </span>
-              {crowd && (
-                <span className="text-[10px] text-slate-400 font-mono">
-                  {formatRelative(crowd.reportedAt, undefined, isRtl)}
-                </span>
-              )}
+              <span className="flex items-center gap-1.5">
+                {crowd && (
+                  <span className="text-[10px] text-slate-400 font-mono">
+                    {formatRelative(crowd.reportedAt, undefined, isRtl)}
+                  </span>
+                )}
+                <DataQualityBadge label={venue.crowd.quality} size="compact" />
+              </span>
             </div>
 
             {/* Direct Google Maps Navigation Button inside Hover Overlay */}
@@ -374,10 +246,7 @@ export default function VenueCard({
             <span className="font-mono text-[11px] text-indigo-700 font-bold uppercase tracking-wider">
               {translateCategory(venue.category, language)}
             </span>
-            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 font-mono">
-              <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-              {t('verified')}
-            </span>
+            <DataQualityBadge label={venue.priceQuality} size="compact" />
           </div>
 
           <h3 className="text-base font-black text-slate-950 dark:text-white tracking-tight leading-snug group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
@@ -404,10 +273,14 @@ export default function VenueCard({
             <span>{t('directions')}</span>
           </a>
 
-          <span className="text-indigo-600 dark:text-indigo-400 flex items-center gap-1">
-            <span>{selected ? t('highlightedOnMap') : t('viewPlace')}</span>
+          <Link
+            to={`/place/${venue.id}`}
+            onClick={(e) => e.stopPropagation()}
+            className="text-indigo-600 dark:text-indigo-400 flex items-center gap-1 hover:underline outline-hidden"
+          >
+            <span>{t('viewPlace')}</span>
             <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1 rtl:group-hover:-translate-x-1 rtl:rotate-180" />
-          </span>
+          </Link>
         </div>
 
         {/* Quick Save & Compare Action Bar */}
