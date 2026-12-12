@@ -212,7 +212,7 @@ export function validateRows(table: string[][], today: string, options: Validate
       const website = get('website');
       if (!phone && !website) err('phone', 'Contact needs a phone or a website, or label it unavailable.');
       else {
-        if (phone && !/^[+\d][\d\s()+-]{5,}$/.test(phone)) err('phone', 'Phone number looks wrong (digits, spaces, + ( ) - only).');
+        if (phone && !/^[+\d][\d\s()+-]{4,}$/.test(phone)) err('phone', 'Phone number looks wrong (digits, spaces, + ( ) - only).');
         if (website && !/^https?:\/\/\S+$/i.test(website)) err('website', 'Website must start with http:// or https://.');
         contact = { ...contactL, value: { phone: phone || null, website: website || null } };
       }
