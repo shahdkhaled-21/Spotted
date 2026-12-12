@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { getMe, login as apiLogin, logout as apiLogout, register as apiRegister } from '../api/account'
 import { getToken } from '../api/client'
 import type { User } from '../types/venue'
+import { syncSavedWithServer } from '../utils/savedStorage'
 import { AuthContext, type AuthStatus, type AuthValue } from './authContext'
 
 /**
@@ -44,6 +45,11 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- restore() only starts a request and updates state when it ends
     restore()
   }, [restore])
+
+  // After login (or session restore), bring the saved places in line with the account.
+  useEffect(() => {
+    if (status === 'signedIn') void syncSavedWithServer()
+  }, [status])
 
   // The API client announces every token change, including a token cleared after a 401.
   useEffect(() => {

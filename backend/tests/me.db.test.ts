@@ -71,3 +71,86 @@ describe('/me on the real database', () => {
     await pool.query("DELETE FROM crowd_reports WHERE id = $1", [ok.body.id]);
   });
 });
+
+describe('N-3: edge cases on the real database', () => {
+  const dev = async () => Number((await pool.query("SELECT id FROM users WHERE email = 'dev@spotted.example'")).rows[0].id);
+  const cleanReports = async () => pool.query('DELETE FROM crowd_reports WHERE user_id = $1', [await dev()]);
+
+  it('every /me route and the crowd-report POST answers 401 without a token', async () => {
+    const calls: [string, string][] = [
+      ['get', '/api/me'], ['patch', '/api/me'], ['get', '/api/me/crowd-reports'],
+      ['get', '/api/me/saved-places'], ['post', '/api/me/saved-places'], ['delete', '/api/me/saved-places/1'],
+      ['get', '/api/me/comparisons'], ['post', '/api/me/comparisons'], ['delete', '/api/me/comparisons/1'],
+      ['post', '/api/venues/1/crowd-reports'],
+    ];
+    for (const [method, url] of calls) {
+      const res = await (request(app) as unknown as Record<string, (u: string) => request.Test>)[method](url).send({});
+      expect(res.status, `${method} ${url}`).toBe(401);
+      expect(res.body.error.code).toBe('UNAUTHORIZED');
+    }
+  });
+
+  it('saved places and comparisons show CURRENT venue data, not a snapshot', async () => {
+    const original = (await pool.query('SELECT name FROM venues WHERE id = 1')).rows[0].name as string;
+    try {
+      await request(app).post('/api/me/saved-places').set(auth()).send({ venueId: 1 });
+      const comp = await request(app).post('/api/me/comparisons').set(auth()).send({ venueIds: [1, 2] });
+      await pool.query("UPDATE venues SET name = 'Renamed After Saving' WHERE id = 1");
+      const places = await request(app).get('/api/me/saved-places').set(auth());
+      expect(places.body.data[0].name).toBe('Renamed After Saving');
+      const comps = await request(app).get('/api/me/comparisons').set(auth());
+      expect(comps.body.data.find((c: { id: number }) => c.id === comp.body.id).venues[0].name).toBe('Renamed After Saving');
+    } finally {
+      await pool.query('UPDATE venues SET name = $1 WHERE id = 1', [original]);
+      await pool.query('DELETE FROM saved_places; DELETE FROM saved_comparisons;');
+    }
+  });
+
+  it('the same user cannot report the same venue twice within 10 minutes (429), and it is stored once', async () => {
+    await cleanReports();
+    try {
+      const first = await request(app).post('/api/venues/2/crowd-reports').set(auth()).send({ level: 'quiet' });
+      expect(first.status).toBe(201);
+      const second = await request(app).post('/api/venues/2/crowd-reports').set(auth()).send({ level: 'busy' });
+      expect(second.status).toBe(429);
+      expect(second.body.error.code).toBe('RATE_LIMITED');
+      expect(Number(second.headers['retry-after'])).toBeGreaterThan(0);
+      const { rows } = await pool.query('SELECT count(*)::int AS n FROM crowd_reports WHERE user_id = $1 AND venue_id = 2', [await dev()]);
+      expect(rows[0].n).toBe(1);
+      // after the cooldown a new report is accepted
+      await pool.query("UPDATE crowd_reports SET reported_at = now() - interval '11 minutes' WHERE user_id = $1", [await dev()]);
+      expect((await request(app).post('/api/venues/2/crowd-reports').set(auth()).send({ level: 'moderate' })).status).toBe(201);
+    } finally {
+      await cleanReports();
+    }
+  });
+
+  it('crowd: GET lists at most the latest 20, newest first, and the venue crowd group becomes stale after 120 minutes', async () => {
+    await cleanReports();
+    const ids: number[] = [];
+    try {
+      for (let i = 0; i < 23; i++) {
+        const r = await pool.query(
+          "INSERT INTO crowd_reports (venue_id, user_id, level, reported_at, quality_label) VALUES (3, $1, 'busy', now() - ($2 || ' minutes')::interval, 'user_reported') RETURNING id",
+          [await dev(), String(i + 1)],
+        );
+        ids.push(r.rows[0].id);
+      }
+      const list = await request(app).get('/api/venues/3/crowd-reports');
+      expect(list.body.data).toHaveLength(20);
+      expect(list.body.limit).toBe(20);
+      const times: string[] = list.body.data.map((r: { reportedAt: string }) => r.reportedAt);
+      expect(times).toEqual([...times].sort().reverse());
+      expect(list.body.total).toBeGreaterThanOrEqual(23);
+
+      // newest of those is 1 minute old; the group follows the NEWEST report and flips at CROWD_STALE_MINUTES
+      const at = (minutesLater: number) => createApp({ pool, config, now: () => new Date(Date.now() + minutesLater * 60_000) });
+      const fresh = (await request(at(0)).get('/api/venues/3')).body.crowd;
+      expect(fresh).toMatchObject({ quality: 'user_reported', value: { level: 'busy', isStale: false } });
+      expect((await request(at(config.crowdStaleMinutes - 5)).get('/api/venues/3')).body.crowd.value.isStale).toBe(false);
+      expect((await request(at(config.crowdStaleMinutes + 5)).get('/api/venues/3')).body.crowd.value.isStale).toBe(true);
+    } finally {
+      await pool.query('DELETE FROM crowd_reports WHERE id = ANY($1::int[])', [ids]);
+    }
+  });
+});

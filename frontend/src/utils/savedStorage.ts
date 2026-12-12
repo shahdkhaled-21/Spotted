@@ -1,5 +1,33 @@
+import { savePlace, unsavePlace, getSavedPlaces } from '../api/account'
+import { getToken } from '../api/client'
+
 const STORAGE_KEY = 'spotted_saved_ids_v1'
 const NOTES_KEY = 'spotted_saved_notes_v1'
+
+/** When logged in, every change is also sent to the account (POST or DELETE /me/saved-places). */
+function pushToServer(id: number, nowSaved: boolean): void {
+  if (!getToken()) return
+  const call = nowSaved ? savePlace(id) : unsavePlace(id)
+  call.catch(() => {})
+}
+
+/**
+ * Called after login. Places saved as a guest are sent up, then the list from the
+ * account replaces the local one, so the same places show on every device.
+ */
+export async function syncSavedWithServer(): Promise<void> {
+  if (!getToken()) return
+  try {
+    const server = (await getSavedPlaces()).data.map((v) => v.id)
+    const local = getSavedIds()
+    for (const id of local.filter((x) => !server.includes(x))) await savePlace(id).catch(() => {})
+    const merged = Array.from(new Set([...server, ...local]))
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(merged))
+    window.dispatchEvent(new Event('saved-updated'))
+  } catch {
+    // keep the local list if the server cannot be reached
+  }
+}
 
 export function getSavedIds(): number[] {
   try {
@@ -35,6 +63,7 @@ export function toggleSave(id: number): { isSaved: boolean; count: number } {
     // ignore
   }
   window.dispatchEvent(new Event('saved-updated'))
+  pushToServer(id, nowSaved)
   return { isSaved: nowSaved, count: updated.length }
 }
 
@@ -47,6 +76,7 @@ export function removeSaved(id: number): number[] {
     // ignore
   }
   window.dispatchEvent(new Event('saved-updated'))
+  pushToServer(id, false)
   return updated
 }
 
@@ -76,6 +106,7 @@ export function setSavedNote(id: number, note: string) {
 }
 
 export function clearAllSaved(): void {
+  getSavedIds().forEach((id) => pushToServer(id, false))
   try {
     localStorage.removeItem(STORAGE_KEY)
     localStorage.removeItem(NOTES_KEY)

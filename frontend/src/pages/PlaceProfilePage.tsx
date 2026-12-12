@@ -169,7 +169,7 @@ export default function PlaceProfilePage() {
         </Link>
 
         {venue && (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <a
               href={getGoogleMapsUrl(venue.location.latitude, venue.location.longitude, venue.name)}
               target="_blank"
@@ -267,6 +267,13 @@ export default function PlaceProfilePage() {
                   }}
                   className="w-full h-full object-cover"
                 />
+                <div className="absolute top-3 start-3">
+                  <DataQualityBadge
+                    label={venue.photos.quality}
+                    updatedAt={venue.photos.updatedAt}
+                    sourceNote={venue.photos.sourceNote}
+                  />
+                </div>
                 {venue.photos.value && venue.photos.value.length > 0 && (
                   <div className="absolute bottom-3 end-3 bg-slate-950/70 backdrop-blur-xs text-white text-[11px] font-mono px-2.5 py-1 rounded-md">
                     {venue.photos.value.length} {venue.photos.value.length === 1 ? t('photoSingular') : t('photoPlural')}

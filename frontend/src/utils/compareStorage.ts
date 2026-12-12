@@ -36,3 +36,12 @@ export function removeFromCompare(id: number): number[] {
 export function isInCompare(id: number): boolean {
   return getCompareIds().includes(id)
 }
+
+export function setCompareIds(ids: number[]): void {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(ids.slice(0, 3)))
+  window.dispatchEvent(new Event('compare-updated'))
+}
+
+export function clearCompare(): void {
+  setCompareIds([])
+}

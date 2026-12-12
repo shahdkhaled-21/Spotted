@@ -1,4 +1,4 @@
-# Spotted backend (Milestone 2)
+# Spotted backend (Milestone 3)
 
 TypeScript + Express 5 API on PostgreSQL. Owner of this part: **Nada** (database, API contract, backend tests).
 
@@ -50,6 +50,16 @@ If your password contains characters such as `@`, `#` or `/`, URL-encode them in
 | `PORT` | no | `4000` | Port the API listens on |
 | `CORS_ORIGIN` | no | `http://localhost:5173` | Origin(s) allowed by CORS, comma separated (`FRONTEND_ORIGIN` is accepted as an older name) |
 | `CROWD_STALE_MINUTES` | no | `120` | A crowd report older than this is "Out of date" |
+| `NODE_ENV` | production: yes | `development` | Set to `production` on the host. Switches on the start-up safety checks (section 11) |
+| `CROWD_REPORT_COOLDOWN_MINUTES` | no | `10` | The same user cannot report the same place again before this time has passed |
+| `RATE_LIMIT_GENERAL_MAX` | no | `1000` | Requests per 15 minutes from one network address (all endpoints except `/health`) |
+| `RATE_LIMIT_LOGIN_MAX` | no | `10` | **Failed** logins per 15 minutes from one address |
+| `RATE_LIMIT_REGISTER_MAX` | no | `5` | New accounts per hour from one address |
+| `TRUST_PROXY` | no | `1` in production, `0` otherwise | Number of proxies in front of the API (the host's load balancer is 1) |
+| `ALLOW_DB_RESET` | no | `false` | Must be `true` before `npm run db:setup` may recreate tables that already exist. **Never in production** |
+| `TEST_DATABASE_URL` | no | none | Database the tests use (section 7). Needed when `DATABASE_URL` is not on your own computer |
+| `PRODUCTION_DATABASE_URL` | no | none | Put the production address in your **local** `.env`: scripts and tests then refuse to touch it |
+| `STUDY_AREA` | no | none | `latMin,latMax,lngMin,lngMax` of the study area; the importer rejects venues outside it |
 
 **Create the tables and load the placeholder data (one command):**
 
@@ -57,7 +67,7 @@ If your password contains characters such as `@`, `#` or `/`, URL-encode them in
 npm run db:setup
 ```
 
-This drops and recreates every Spotted table, then seeds it, so it can be re-run at any time to reset a development database. It **must never be pointed at real data**. `npm run db:schema` creates the tables only.
+This drops and recreates every Spotted table, then seeds it. **Because that deletes everything, it refuses to run on a database that already has tables unless `ALLOW_DB_RESET=true`** (add it to your local `.env`, or run `ALLOW_DB_RESET=true npm run db:setup`; in PowerShell `$env:ALLOW_DB_RESET="true"; npm run db:setup`). On an empty database it always runs. On a production database (`NODE_ENV=production`, or the address in `PRODUCTION_DATABASE_URL`) it never recreates tables and never loads the placeholder seed. `npm run db:schema` creates the tables only (this is how the production tables are created, once, on the empty production database).
 
 **Run the API:**
 
@@ -84,9 +94,11 @@ This account exists only in the seed data for development and tests. Do not use 
 | `npm run build` / `npm start` | Compile to `dist/` and run it |
 | `npm run db:setup` | Create tables and load seed data |
 | `npm run db:schema` | Create tables only |
-| `npm run data:check` | Check `data/venues.csv` and report every problem; writes nothing (section 10) |
-| `npm run data:import -- --reset` | Import the real venues from `data/venues.csv` into an empty database (section 10) |
-| `npm test` | Run the automated tests (needs `.env` and `db:setup` first) |
+| `npm run data:check` | Check `data/venues.csv` and report every problem; writes nothing (section 9) |
+| `npm run data:check -- --gate` | Same, and exits with an error if the target numbers are not met (20+ venues, 3+ per category, 70% of groups labelled) |
+| `npm run data:import -- --reset` | Import the real venues into a **development** database, recreating its tables (needs `ALLOW_DB_RESET=true`) |
+| `npm run data:import` | Add the venues to a database that already has the tables (this is the production load) |
+| `npm test` | Run the automated tests (needs `.env` and `db:setup` first; section 7) |
 | `npm run typecheck` | TypeScript check without building |
 
 ## 5. Conventions
@@ -96,7 +108,7 @@ This account exists only in the seed data for development and tests. Do not use 
   ```json
   { "error": { "code": "VALIDATION_ERROR", "message": "Human readable message", "details": [] } }
   ```
-  Codes used: `VALIDATION_ERROR` (400), `UNAUTHORIZED` (401), `NOT_FOUND` (404), `CONFLICT` (409), `DATABASE_UNAVAILABLE` (503), `INTERNAL_ERROR` (500). `details` is a list such as `[{ "field": "password", "message": "..." }]`.
+  Codes used: `VALIDATION_ERROR` (400), `UNAUTHORIZED` (401), `NOT_FOUND` (404), `CONFLICT` (409), `RATE_LIMITED` (429), `DATABASE_UNAVAILABLE` (503), `INTERNAL_ERROR` (500). A body over 100 kb is `413` and a body that is not JSON is `415`, both with code `VALIDATION_ERROR`. `details` is a list such as `[{ "field": "password", "message": "..." }]`.
 - **Quality labels (exact spelling):** `verified`, `estimated`, `user_reported`, `simulated`, `unavailable`. **Crowd levels:** `quiet`, `moderate`, `busy`.
 - **Group pattern:** every information group is `{ value, quality, updatedAt, sourceNote }` (`address`, `openingHours`, `prices`, `amenities`, `contact`, `photos`, `crowd`). A group labelled `unavailable` **never** carries a value: `value`, `updatedAt` and `sourceNote` are all `null`.
 - **Timestamps:** ISO 8601 in UTC. **Time zone for opening hours:** `Africa/Cairo`. **Weekdays:** 0 = Sunday ... 6 = Saturday. Times are `"HH:MM"`. An opening row with `closesAt` earlier than `opensAt` runs past midnight.
@@ -119,6 +131,8 @@ All paths are relative to `http://localhost:4000/api`.
 | `GET /me/saved-places`, `POST /me/saved-places`, `DELETE /me/saved-places/:venueId` | yes | Nesma (BE-5) | done |
 | `GET /me/comparisons`, `POST /me/comparisons`, `DELETE /me/comparisons/:id` | yes | Nesma (BE-5) | done |
 | `GET /venues/:id/crowd-reports`, `POST /venues/:id/crowd-reports` | POST only | Nesma (BE-5) | done |
+
+Crowd reports: a user can report the same place only once per `CROWD_REPORT_COOLDOWN_MINUTES` (default 10). A second report earlier answers `429 RATE_LIMITED` with a message saying how many minutes to wait (also in the `Retry-After` header and in `error.details[0].retryAfterSeconds`). The check uses the database, so it survives a server restart.
 
 `src/app.ts` builds one `api` router mounted at `/api`; add new routers to it. `getVenueSummaries(pool, ids, clock, config.crowdStaleMinutes)` (in `src/routes/venues.ts`) returns summaries in the same order as `ids` and skips ids that do not exist; the `/me` routes use it. `requireAuth(config.jwtSecret)` is in `src/middleware/auth.ts`. The error helpers (`badRequest`, `notFound`, `conflict`, `fromZod`) are in `src/errors.ts`.
 
@@ -229,7 +243,7 @@ Body: `{ "name": "Nada Example", "email": "nada@example.test", "password": "long
 
 - Name 1 to 100 characters, valid email (stored lower-cased), password 8 to 72 bytes.
 - `201` returns `{ "token": "<JWT>", "user": { "id", "name", "email" } }`. The token is the same kind as at login, so registering logs the user in at once. The password hash is never returned.
-- `409 CONFLICT` if the email is already registered (case-insensitive). `400 VALIDATION_ERROR` for invalid input or invalid JSON.
+- `409 CONFLICT` if the email is already registered (case-insensitive). `400 VALIDATION_ERROR` for invalid input or invalid JSON. `429 RATE_LIMITED` after too many accounts from one address (default 5 per hour).
 
 ```bash
 curl -X POST http://localhost:4000/api/auth/register -H "Content-Type: application/json" \
@@ -241,7 +255,7 @@ curl -X POST http://localhost:4000/api/auth/register -H "Content-Type: applicati
 Body: `{ "email": "nada@example.test", "password": "longenough1" }`
 
 - `200` returns `{ "token": "<JWT>", "user": { "id", "name", "email" } }`. Send the token as `Authorization: Bearer <token>` on protected endpoints. It expires after `JWT_EXPIRES_IN` (default 7 days).
-- `401 UNAUTHORIZED` ("Incorrect email or password") for a wrong password **or** an unknown email. `400 VALIDATION_ERROR` for missing fields.
+- `401 UNAUTHORIZED` ("Incorrect email or password") for a wrong password **or** an unknown email. `400 VALIDATION_ERROR` for missing fields. `429 RATE_LIMITED` after too many **failed** attempts from one address (default 10 per 15 minutes; correct logins are never counted).
 
 ```bash
 curl -X POST http://localhost:4000/api/auth/login -H "Content-Type: application/json" \
@@ -250,14 +264,17 @@ curl -X POST http://localhost:4000/api/auth/login -H "Content-Type: application/
 
 ## 7. Tests and manual verification
 
-**Automated:** `npm test` (Vitest and Supertest) runs five files and needs `.env` and a seeded database (`npm run db:setup`):
+**Automated:** `npm test` (Vitest and Supertest) runs six files and needs `.env` and a seeded database (`npm run db:setup`).
+
+**The tests create and delete rows, so they never run on real data.** Before every test file `tests/setup.ts` chooses the database: `TEST_DATABASE_URL` if it is set, otherwise `DATABASE_URL`, which must then be a database on your own computer. It stops with an error if the database is the one in `PRODUCTION_DATABASE_URL`, or if `NODE_ENV=production`. The automatic check on GitHub must therefore give the **test** database address as `TEST_DATABASE_URL`. The default rate limits are switched off during tests (`RATE_LIMIT_DISABLED=true`); `tests/security.test.ts` builds apps with explicit limits instead.
 
 | File | What it checks |
 |---|---|
 | `tests/contract.test.ts` | **Contract tests.** Every response (venue list and detail for all 8 seeded venues, categories, amenities, register, login, `/me`, every error) against the strict schemas in `tests/contract/schemas.ts`. The seeded special cases are covered: unavailable price, hours, contact and photos, `openNow: null` and the `openNow=true` exclusion count, closed day, after-midnight venues, stale and missing crowd. The tests also prove the schemas reject the Milestone 1 mismatches (flat `prices`, nested `meta.total`, extra summary fields). If you rename a field or drop a wrapper, `npm test` fails. |
 | `tests/api.test.ts` | Behaviour: filters, text search, distance, paging, "open now" at fixed Cairo times, register and login rules, `requireAuth`, database rules |
-| `tests/me.test.ts` | Saved places, comparisons and crowd reports on an in-memory database |
-| `tests/me.db.test.ts` | The same routes on the real database |
+| `tests/me.test.ts` | Saved places, comparisons and crowd reports on an in-memory database, including the 10-minute crowd-report limit and two simultaneous reports |
+| `tests/me.db.test.ts` | The same routes on the real database, plus: 401 on every protected route, current (not snapshot) data in saved places and comparisons, the latest-20 crowd list, the crowd group turning stale after 120 minutes |
+| `tests/security.test.ts` | Rate limits (429 shape, `Retry-After`, CORS on a 429), security headers, 413 and 415, production start-up checks, and the guards that protect real data. No database needed |
 | `tests/importer.test.ts` | The CSV reader and checker used by `data:import` (no database) |
 
 When the API contract changes on purpose, change `docs/api-contract.md`, `frontend/src/types/venue.ts` and `tests/contract/schemas.ts` together.
@@ -283,18 +300,24 @@ backend/
 ├── db/schema.sql            tables, enums, constraints, indexes (commented)
 ├── db/seed.sql              fictional placeholder data
 ├── public/placeholders/     placeholder photo served at /placeholders
+├── public/photos/           the team's own venue photos, served at /photos (see section 9)
 ├── scripts/db-setup.ts      npm run db:setup
 ├── scripts/import-venues.ts npm run data:check / data:import (real venues from the CSV)
 ├── scripts/lib/venueCsv.ts  CSV reading and checking (pure functions)
 ├── src/app.ts               builds the Express app (used by server and tests)
 ├── src/server.ts            starts listening
-├── src/config.ts            reads environment variables
+├── src/config.ts            reads environment variables; refuses unsafe production settings
+├── src/db.ts                creates the database pool (encrypted, verified connection for remote databases)
+├── src/lib/dbSafety.ts      rules that protect real data (reset, tests, production detection)
 ├── src/errors.ts            error shape and handlers
 ├── src/time.ts              Cairo weekday and time
 ├── src/middleware/auth.ts   requireAuth (JWT)
+├── src/middleware/rateLimit.ts  rate limits and the JSON-only rule
+├── src/middleware/requestLog.ts one log line per request (no query string)
 ├── src/routes/              health, auth, catalog, venues (+ Nesma's /me and crowd routes)
 └── tests/                   contract.test.ts (+ contract/schemas.ts), api.test.ts,
-                             me.test.ts, me.db.test.ts, importer.test.ts
+                             me.test.ts, me.db.test.ts, importer.test.ts, security.test.ts
+├── vitest.config.mts        test settings (runs tests/setup.ts first)
 ```
 
 The real-venue spreadsheet lives outside this folder, in `data/venues.csv` at the repository root (`data/venues.template.csv` is the empty template).
@@ -311,10 +334,13 @@ npm run data:check -- --file path/to/other.csv      # another file
 # real data lives in its OWN database, never the one the tests use:
 psql -U postgres -c "CREATE DATABASE spotted_real;"
 # PowerShell:  $env:DATABASE_URL="postgresql://postgres:PASSWORD@localhost:5432/spotted_real"
-npm run data:import -- --reset                      # schema + categories + amenities + dev user + your venues
+ALLOW_DB_RESET=true npm run data:import -- --reset   # development database: schema + categories + amenities + your venues
+# add --with-dev-user if you also want the development login (never for a database people can reach)
 ```
 
-To run the app on the real venues, set `DATABASE_URL` in `.env` to `spotted_real`; switch back to `spotted` (and `npm run db:setup`) to run the tests. Without `--reset` the importer adds venues to a database that already has the schema, refuses a database that holds the fictional venues, and refuses a venue whose name already exists. Everything is checked before anything is written, and the import is one transaction (all or nothing).
+Useful options: `--gate` (fail unless 20+ venues, 3+ per category and 70% of the groups verified or estimated), `--area 31.19,31.23,29.90,29.95` (or `STUDY_AREA` in `.env`: a venue outside the study area is then an **error**, not a warning), `--report ../docs/data-report.md` (writes the counts per category, label and collector, for the final report).
+
+To run the app on the real venues, set `DATABASE_URL` in `.env` to `spotted_real`; switch back to `spotted` (and `npm run db:setup`) to run the tests. `--reset` follows the same rule as `db:setup`: it needs `ALLOW_DB_RESET=true` when tables exist and never runs in production. Without `--reset` the importer adds venues to a database that already has the schema, refuses a database that holds the fictional venues, and refuses a venue whose name already exists. Everything is checked before anything is written, and the import is one transaction (all or nothing).
 
 **Columns** (one row per venue; the header must match exactly, in any order)
 
@@ -336,6 +362,8 @@ To run the app on the real venues, set `DATABASE_URL` in `.env` to `spotted_real
 - `verified` and `estimated` need a value **and** a source note that says how you know (for example "Visited by the team on 20 Nov 2026").
 - `unavailable` needs **no value**: leave the value cells empty. Never guess.
 - Do not copy details, photos or reviews from Google Maps or similar services (the importer warns when a source note names one).
+- Extra checks: a name containing "(fictional)" is an error; a repeated address, or a price range that does not fit the price level (1 under 100 EGP, 2 100-250, 3 250-500, 4 over 500), is a warning.
+- **Photos:** only photos taken by the team or with a licence that allows use. Put the file in `backend/public/photos/` (about 800 px wide, under 400 KB) and write `/photos/<file>` in `photo_url`. The API serves it, so the frontend must prefix it with the API address, like the placeholder photos. The importer warns when the file is missing or too big.
 - Each imported group gets a `data_provenance` row with the label, the source note and the collection date (noon, Cairo time) as `updatedAt`.
 
 ## 10. Decisions and assumptions
@@ -347,3 +375,57 @@ To run the app on the real venues, set `DATABASE_URL` in `.env` to `spotted_real
 - The seed has all five project categories (Cafe, Restaurant, Study space, Fast food, Dessert); only the first three have placeholder venues. Besides the seven agreed amenities it also has Quiet zone, Pet friendly and Sea view, which the team should keep or drop.
 - The CSV columns above are defined by the importer. If `docs/data-collection-template.md` differs, change one of them so the two match (Mai owns the template).
 - Spend ranges per price level (under 100 / 100-250 / 250-500 / over 500 EGP) are still to be confirmed with Mai.
+
+## 11. Deployment and security (Milestone 3)
+
+### Build and start commands (the host's settings)
+
+| Setting | Value |
+|---|---|
+| Root directory | `backend` |
+| Build command | `npm ci --include=dev && npm run build` (`--include=dev` because TypeScript is a development dependency and many hosts set `NODE_ENV=production` before the build) |
+| Start command | `npm start` |
+| Health check path | `/api/health` |
+| Node version | 20 or newer |
+
+### Environment variables on the host (never in git)
+
+```
+NODE_ENV=production
+PORT=<set by the host>
+DATABASE_URL=<production database address>
+JWT_SECRET=<fresh random value, at least 32 characters>
+JWT_EXPIRES_IN=7d
+CORS_ORIGIN=https://<frontend-address>
+CROWD_STALE_MINUTES=120
+ALLOW_DB_RESET=false
+```
+
+`DATABASE_URL` is connected with an encrypted, certificate-checked connection (`sslmode=verify-full` is added automatically for a database that is not on localhost). Generate the secret with `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` and never reuse the one from your `.env`. `APP_TIMEZONE` is not read: opening hours always use `Africa/Cairo`.
+
+**The server refuses to start in production** if: `JWT_SECRET` is shorter than 32 characters or looks like an example; `CORS_ORIGIN` is missing, `*`, `http://` or localhost; `DATABASE_URL` is localhost; `ALLOW_DB_RESET` or `RATE_LIMIT_DISABLED` is `true`; or the development account `dev@spotted.example` exists in the database.
+
+### First production setup (once)
+
+1. Create an empty database at the host; **take a snapshot or backup before every data load**.
+2. From your computer, with `DATABASE_URL` and `NODE_ENV=production` set for the command only: `npm run db:schema` (creates the tables; refuses if tables exist).
+3. `npm run data:check -- --gate` on the final CSV, then `npm run data:import -- --file ../data/venues.csv` with the same variables (no `--reset`, no dev user).
+4. Deploy, then run the smoke test of the Milestone 3 plan (section 8.3) and check `GET /api/venues` shows only real venues (no name containing "(fictional)").
+5. Put the production address in your local `.env` as `PRODUCTION_DATABASE_URL` so that no script or test run on your computer can touch it by mistake.
+
+A production database is never reset. To redo a load, restore the snapshot or create a new empty database.
+
+### What protects the API
+
+| Protection | Setting |
+|---|---|
+| General rate limit per network address | 1000 requests per 15 minutes (`RATE_LIMIT_GENERAL_MAX`); `/api/health` is exempt |
+| Failed logins per address | 10 per 15 minutes (`RATE_LIMIT_LOGIN_MAX`); correct logins are not counted |
+| New accounts per address | 5 per hour (`RATE_LIMIT_REGISTER_MAX`) |
+| Crowd reports | 1 per user per place per 10 minutes (`CROWD_REPORT_COOLDOWN_MINUTES`), stored in the database |
+| Security headers | `helmet` (content-type sniffing off, HSTS, and so on); photos stay loadable from the frontend origin |
+| Request rules | JSON bodies only (415), at most 100 kb (413), `x-powered-by` removed |
+| Errors | The standard shape only; stack traces and database details stay in the server log |
+| Logs | One line per request: time, method, path, status, milliseconds. No query string, body, token or IP address |
+
+All limits answer `429 RATE_LIMITED` with a `Retry-After` header. **Many testers on one Wi-Fi network share one address**, so before the user test days raise `RATE_LIMIT_REGISTER_MAX` (for example to 40) on the host, or have the testers use the shared test account instead of registering. The counters are kept in memory (fine for one server; they reset when the server restarts).

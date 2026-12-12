@@ -22,7 +22,7 @@
   ```json
   { "error": { "code": "VALIDATION_ERROR", "message": "Human readable message", "details": [] } }
   ```
-  Codes: `VALIDATION_ERROR` (400 or 422), `UNAUTHORIZED` (401), `NOT_FOUND` (404), `CONFLICT` (409), `DATABASE_UNAVAILABLE` (503), `INTERNAL_ERROR` (500). The frontend shows `message` to the user, so write it for a user.
+  Codes: `VALIDATION_ERROR` (400, 413, 415 or 422), `UNAUTHORIZED` (401), `NOT_FOUND` (404), `CONFLICT` (409), `RATE_LIMITED` (429), `DATABASE_UNAVAILABLE` (503), `INTERNAL_ERROR` (500). The frontend shows `message` to the user, so write it for a user.
 - **Lists** use this envelope: `{ "data": [...], "total": 12, "limit": 50, "offset": 0, "meta": {} }`.
 - **Single objects** are returned directly, without an envelope.
 
@@ -35,8 +35,8 @@
 | `GET /amenities` | no | 200 `{ "data": [{ "id", "name" }] }` | **New.** Same reason |
 | `GET /venues` | no | 200 list of `VenueSummary` | Filters in 4.3 |
 | `GET /venues/:id` | no | 200 `VenueDetail` | 404 `NOT_FOUND` if missing |
-| `POST /auth/register` | no | 201 `{ "token", "user" }` | Body `{ name, email, password }`. Password at least 8 characters. 409 if the email exists. The user is logged in straight away |
-| `POST /auth/login` | no | 200 `{ "token", "user" }` | Body `{ email, password }`. 401 for wrong credentials, with the same message for "unknown email" and "wrong password" |
+| `POST /auth/register` | no | 201 `{ "token", "user" }` | Body `{ name, email, password }`. Password 8 to 72 bytes. 409 if the email exists. 429 `RATE_LIMITED` after too many accounts from one network address. The user is logged in straight away |
+| `POST /auth/login` | no | 200 `{ "token", "user" }` | Body `{ email, password }`. 401 for wrong credentials, with the same message for "unknown email" and "wrong password". 429 `RATE_LIMITED` after too many failed attempts from one address |
 | `GET /me` | yes | 200 `User` | **New.** Lets the frontend restore the session on page load |
 | `GET /me/saved-places` | yes | 200 list of `VenueSummary` plus `savedAt` | |
 | `POST /me/saved-places` | yes | 201 (200 if already saved) | Body `{ venueId }`. Idempotent. 404 if the venue does not exist |
@@ -45,9 +45,11 @@
 | `POST /me/comparisons` | yes | 201 `SavedComparison` | Body `{ venueIds: number[], name?: string }`. 422 unless there are 2 or 3 **distinct, existing** IDs |
 | `DELETE /me/comparisons/:id` | yes | 204 | **New.** 404 if it is not the user's |
 | `GET /venues/:id/crowd-reports` | no | 200 list of `CrowdReport` | Newest first, latest 20 |
-| `POST /venues/:id/crowd-reports` | yes | 201 `CrowdReport` | Body `{ level }`. The **server** sets the time and the `user_reported` label. Anything the client sends for time or label is ignored |
+| `POST /venues/:id/crowd-reports` | yes | 201 `CrowdReport` | Body `{ level }`. The **server** sets the time and the `user_reported` label. Anything the client sends for time or label is ignored. **429 `RATE_LIMITED`** if the same user reported the same place in the last 10 minutes (the `message` says how many minutes to wait) |
 
 Anything under `/me`, and the crowd-report `POST`, returns **401 `UNAUTHORIZED`** without a valid token.
+
+**Rate limiting (Milestone 3).** Any endpoint except `/health` can answer **429 `RATE_LIMITED`** with the standard error shape, a `Retry-After` header (seconds) and `error.details[0].retryAfterSeconds`. The `message` is written for the user, so the frontend shows it as it is. A 429 does **not** mean the session ended: only 401 clears the token. `PATCH /me` with a wrong `currentPassword` returns **400** (field `currentPassword`), not 401, for the same reason.
 
 ### 3 `GET /venues` query parameters
 
@@ -208,4 +210,3 @@ This **replaces** the example JSON in the brief: prices, contact and crowd now u
 ## Open point for Nada
 
 The tables above say "list of ..." for `GET /me/saved-places`, `GET /me/comparisons` and `GET /venues/:id/crowd-reports`. The frontend assumes these use the same list envelope as every other list (`{ data, total, limit, offset }`, rule in section 1). If your implementation differs, open a pull request on this file.
-
