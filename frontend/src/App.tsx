@@ -16,6 +16,8 @@ const LoginPage = lazy(() => import('./pages/LoginPage'))
 const SavedPage = lazy(() => import('./pages/SavedPage'))
 const DesignPlayground = lazy(() => import('./pages/DesignPlayground'))
 const ProfilePage = lazy(() => import('./pages/ProfilePage'))
+const VerifyEmailPage = lazy(() => import('./pages/VerifyEmailPage'))
+const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 
 export default function App() {
@@ -34,6 +36,8 @@ export default function App() {
                   <Route path="/login" element={<LoginPage />} />
                   <Route path="/signup" element={<LoginPage />} />
                   <Route path="/register" element={<LoginPage />} />
+                  <Route path="/verify-email" element={<VerifyEmailPage />} />
+                  <Route path="/reset-password" element={<ResetPasswordPage />} />
                   <Route
                     path="/saved"
                     element={
