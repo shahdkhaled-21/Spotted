@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Lock, Mail, User, ArrowRight, Eye, EyeOff, Loader2, Sparkles } from 'lucide-react'
 import { ApiRequestError } from '../api/client'
+import { forgotPassword } from '../api/account'
 import { useAuth } from '../auth/useAuth'
 import { safeNext } from '../auth/safeNext'
 import { useThemeLanguage } from '../context/themeLanguageState'
@@ -38,6 +39,9 @@ export default function LoginPage() {
   const [banner, setBanner] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [emailTaken, setEmailTaken] = useState(false)
+  const [forgotMode, setForgotMode] = useState(false)
+  const [forgotSending, setForgotSending] = useState(false)
+  const [forgotMessage, setForgotMessage] = useState<string | null>(null)
 
   // Already logged in (or just logged in): go to the page the user came from, and keep that page's action going.
   if (status === 'signedIn') return <Navigate to={next} replace />
@@ -105,6 +109,27 @@ export default function LoginPage() {
       } else {
         setBanner(m('Something went wrong. Please try again.', 'حدث خطأ ما. حاول مرة أخرى.'))
       }
+    }
+  }
+
+  const handleForgotSubmit = async (e: FormEvent) => {
+    e.preventDefault()
+    const trimmed = email.trim()
+    if (!EMAIL_PATTERN.test(trimmed)) {
+      setFieldErrors({ email: m('Enter a valid email address.', 'أدخل بريداً إلكترونياً صحيحاً.') })
+      document.getElementById('auth-email')?.focus()
+      return
+    }
+    setForgotSending(true)
+    setForgotMessage(null)
+    setBanner(null)
+    try {
+      const res = await forgotPassword(trimmed)
+      setForgotMessage(res.message)
+    } catch (err) {
+      setBanner(err instanceof ApiRequestError ? err.message : m('Could not send reset link.', 'تعذر إرسال رابط إعادة التعيين.'))
+    } finally {
+      setForgotSending(false)
     }
   }
 
@@ -278,9 +303,25 @@ export default function LoginPage() {
               </div>
 
               <div className="space-y-1">
-                <label htmlFor="auth-password" className="text-sm font-bold text-slate-800 dark:text-slate-200 block">
-                  {t('password')}
-                </label>
+                <div className="flex items-center justify-between">
+                  <label htmlFor="auth-password" className="text-sm font-bold text-slate-800 dark:text-slate-200 block">
+                    {t('password')}
+                  </label>
+                  {mode === 'login' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setForgotMode((prev) => !prev)
+                        setForgotMessage(null)
+                        setBanner(null)
+                      }}
+                      className="text-xs font-bold text-indigo-700 dark:text-indigo-300 hover:underline cursor-pointer"
+                    >
+                      {forgotMode ? m('Back to sign in', 'العودة لتسجيل الدخول') : m('Forgot password?', 'نسيت كلمة المرور؟')}
+                    </button>
+                  )}
+                </div>
+                {!forgotMode && (
                 <div className="relative">
                   <Lock aria-hidden="true" className="w-4 h-4 text-slate-400 absolute start-3.5 top-3.5" />
                   <input
@@ -306,7 +347,8 @@ export default function LoginPage() {
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
-                {mode === 'register' && (
+                )}
+                {!forgotMode && mode === 'register' && (
                   <p id="auth-password-hint" className="text-xs text-slate-600 dark:text-slate-400">
                     {m(`At least ${MIN_PASSWORD_LENGTH} characters.`, `${MIN_PASSWORD_LENGTH} أحرف على الأقل.`)}
                   </p>
@@ -319,7 +361,7 @@ export default function LoginPage() {
               </div>
 
               {/* Development only: fills the seeded development account. Not shown in the production build. */}
-              {import.meta.env.DEV && mode === 'login' && (
+              {import.meta.env.DEV && mode === 'login' && !forgotMode && (
                 <button
                   type="button"
                   onClick={() => {
@@ -334,6 +376,29 @@ export default function LoginPage() {
                 </button>
               )}
 
+              {forgotMode && mode === 'login' ? (
+                <div className="space-y-3">
+                  <p className="text-xs text-slate-600 dark:text-slate-400">
+                    {m(
+                      'Enter your verified email address and we will send you a password reset link.',
+                      'أدخل بريدك الإلكتروني المؤكد وسنرسل لك رابط إعادة تعيين كلمة المرور.',
+                    )}
+                  </p>
+                  {forgotMessage && (
+                    <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">
+                      {forgotMessage}
+                    </p>
+                  )}
+                  <button
+                    type="button"
+                    disabled={forgotSending}
+                    onClick={handleForgotSubmit}
+                    className="w-full min-h-11 py-2.5 bg-indigo-700 hover:bg-indigo-800 text-white rounded-xl text-sm font-bold shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                  >
+                    {forgotSending ? m('Sending…', 'جاري الإرسال...') : m('Send reset link', 'إرسال رابط إعادة التعيين')}
+                  </button>
+                </div>
+              ) : (
               <button
                 type="submit"
                 disabled={loading}
@@ -355,6 +420,7 @@ export default function LoginPage() {
                   </>
                 )}
               </button>
+              )}
             </form>
 
             <p className="mt-4 text-sm text-slate-600 dark:text-slate-400">
