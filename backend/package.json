@@ -11,7 +11,10 @@
     "typecheck": "tsc --noEmit",
     "db:setup": "tsx scripts/db-setup.ts",
     "db:schema": "tsx scripts/db-setup.ts --no-seed",
-    "test": "vitest run",
+    "db:up": "docker compose -f ../docker-compose.yml up -d",
+    "db:down": "docker compose -f ../docker-compose.yml down",
+    "test:db:setup": "tsx scripts/test-db-setup.ts",
+    "test": "vitest run --exclude tests/me.db.test.ts && vitest run me.db",
     "data:check": "tsx scripts/import-venues.ts --dry-run",
     "data:import": "tsx scripts/import-venues.ts"
   },

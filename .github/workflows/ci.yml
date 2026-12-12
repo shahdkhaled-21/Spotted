@@ -31,18 +31,20 @@ jobs:
         run: npm run typecheck
 
       - name: Seed test database and run tests
-        env:
-          DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}
-          JWT_SECRET: ci-test-jwt-secret-minimum-32-chars
-          CORS_ORIGIN: http://localhost:5173
-          CROWD_STALE_MINUTES: "120"
-          APP_TIMEZONE: Africa/Cairo
+        services:
+          postgres:
+            image: postgres:16
+            env:
+              POSTGRES_PASSWORD: postgres
+            ports:
+              - 5432:5432
+            options: >-
+              --health-cmd "pg_isready -U postgres"
+              --health-interval 10s
+              --health-timeout 5s
+              --health-retries 5
         run: |
-          if [ -z "$DATABASE_URL" ]; then
-            echo "TEST_DATABASE_URL secret is not set yet (see task N-1)."
-            exit 1
-          fi
-          npm run db:setup
+          DATABASE_URL=postgresql://postgres:postgres@localhost:5432/spotted_test TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/spotted_test npm run test:db:setup
           npm test
 
   frontend:

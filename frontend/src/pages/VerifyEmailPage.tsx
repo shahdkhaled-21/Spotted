@@ -5,6 +5,18 @@ import { resendVerification, verifyEmail } from '../api/account'
 import { ApiRequestError } from '../api/client'
 import { useAuth } from '../auth/useAuth'
 
+// A verification link works only once, so send each token only once.
+const requests = new Map<string, ReturnType<typeof verifyEmail>>()
+
+function verifyOnce(token: string) {
+  let request = requests.get(token)
+  if (!request) {
+    request = verifyEmail(token)
+    requests.set(token, request)
+  }
+  return request
+}
+
 export default function VerifyEmailPage() {
   const [searchParams] = useSearchParams()
   const { user } = useAuth()
@@ -23,7 +35,7 @@ export default function VerifyEmailPage() {
   useEffect(() => {
     if (!token) return
     let active = true
-    verifyEmail(token)
+    verifyOnce(token)
       .then(() => {
         if (active) {
           setVerifyState({

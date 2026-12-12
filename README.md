@@ -86,6 +86,34 @@ Detailed instructions and endpoint specifications are in [`backend/README.md`](b
 
 Check it works: [http://localhost:4000/api/health](http://localhost:4000/api/health) returns `{"status":"ok"}`.
 
+## Run the Tests
+
+The backend test suite must never run on the development or production database. Before every test file, `tests/setup.ts` chooses the database: `TEST_DATABASE_URL` if set, otherwise `DATABASE_URL`, which must then be a database on your own computer. It refuses remote databases and the production database.
+
+If you have Docker (the quickest way, no cloud account needed):
+
+```bash
+# 1. From the repository root, start a local PostgreSQL (spot_dev + spot_test databases):
+docker compose up -d
+
+# 2. From backend/, copy .env.example to .env and fill in JWT_SECRET and TEST_DATABASE_URL:
+cd backend
+cp .env.example .env
+# edit .env: add JWT_SECRET and set TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/spotted_test
+
+# 3. Create the schema + seed in the TEST database only:
+npm run test:db:setup
+
+# 4. Run the tests:
+npm test
+```
+
+Total: about 2 minutes after Docker pulls the image once.
+
+Without Docker, install PostgreSQL 14+ locally, create an empty `spotted_test` database, set `TEST_DATABASE_URL` in `backend/.env`, then run `npm run test:db:setup` and `npm test` from `backend/`.
+
+**Safety:** `npm run test:db:setup` runs `db-setup.ts` against `TEST_DATABASE_URL` only. The safety guard still refuses to run on a database that already has tables (unless `ALLOW_DB_RESET=true`) and never touches the production database.
+
 ### Development Test Account
 - **Email:** `dev@spotted.example`
 - **Password:** `SpottedDev#2026`

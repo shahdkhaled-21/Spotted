@@ -29,6 +29,15 @@ export function isLocalHost(host: string): boolean {
   return host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]';
 }
 
+export function isSameDatabase(a: string | undefined, b: string | undefined): boolean {
+  const x = parseDbUrl(a);
+  const y = parseDbUrl(b);
+  // Fail closed: an unparsable URL counts as the same database.
+  if (!x || !y) return true;
+  const server = (host: string) => (isLocalHost(host) ? 'localhost' : host);
+  return server(x.host) === server(y.host) && x.port === y.port && x.name === y.name;
+}
+
 type Env = Record<string, string | undefined>;
 
 /**
