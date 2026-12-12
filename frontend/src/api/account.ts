@@ -35,6 +35,33 @@ export const logout = () => setToken(null)
 // Used on page load to restore the session from a stored token.
 export const getMe = () => request<User>('/me')
 
+export const getVerificationStatus = () =>
+  request<{ emailVerified: boolean }>('/auth/verification-status')
+
+export const verifyEmail = (token: string) =>
+  request<{ verified: boolean }>('/auth/verify-email', {
+    method: 'POST',
+    body: JSON.stringify({ token }),
+  })
+
+export const resendVerification = (email: string) =>
+  request<{ sent: boolean }>('/auth/resend-verification', {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  })
+
+export const forgotPassword = (email: string) =>
+  request<{ message: string }>('/auth/forgot-password', {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  })
+
+export const resetPassword = (token: string, newPassword: string) =>
+  request<{ reset: boolean }>('/auth/reset-password', {
+    method: 'POST',
+    body: JSON.stringify({ token, newPassword }),
+  })
+
 export interface UpdateProfileBody {
   name?: string
   currentPassword?: string
