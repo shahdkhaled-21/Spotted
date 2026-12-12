@@ -1,0 +1,39 @@
+# Local PostgreSQL for the Spotted app and its tests.
+#
+# Two clearly separate databases:
+#   - spotted_dev   : used by the backend when you run `npm run dev` (local development)
+#   - spotted_test  : used ONLY by the test suite (TEST_DATABASE_URL). Throwaway — never production.
+#
+# Start:    docker compose up -d
+# Stop:     docker compose down
+# Reset:    docker compose down -v   (destroys both databases; safe, they are local and empty)
+#
+# The backend reads DATABASE_URL and TEST_DATABASE_URL from backend/.env.
+# Point them at:
+#   postgresql://postgres:postgres@localhost:5432/spotted_dev
+#   postgresql://postgres:postgres@localhost:5432/spotted_test
+services:
+  postgres:
+    image: postgres:18
+    container_name: spotted-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_USER: postgres
+      # POSTGRES_DB creates the first (development) database; spotted_test is created by the init script below.
+      POSTGRES_DB: spotted_dev
+    volumes:
+      - spotted_pgdata:/var/lib/postgresql/data
+      # Create the throwaway test database on first startup.
+      - ./docker/init-test-db.sql:/docker-entrypoint-initdb.d/01-create-test-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    # Restart only if the container itself crashes, not on `docker compose stop`.
+    restart: unless-stopped
+
+volumes:
+  spotted_pgdata:

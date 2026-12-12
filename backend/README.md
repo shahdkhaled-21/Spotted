@@ -279,6 +279,37 @@ curl -X POST http://localhost:4000/api/auth/login -H "Content-Type: application/
 
 When the API contract changes on purpose, change `docs/api-contract.md`, `frontend/src/types/venue.ts` and `tests/contract/schemas.ts` together.
 
+## 7.5. Run the tests in 10 minutes (no cloud account needed)
+
+The test suite must never run on the development or production database. Before every test file, `tests/setup.ts` chooses the database with `chooseTestDatabase()` (`src/lib/dbSafety.ts`): it uses `TEST_DATABASE_URL` if set, otherwise `DATABASE_URL`, which must then be a database on your own computer. It refuses remote databases and the production database.
+
+If you have Docker (the quickest way):
+
+```bash
+# 1. From the repository root, start a local PostgreSQL with a spotted_dev and a spotted_test database:
+docker compose up -d
+
+# 2. From backend/, copy .env.example to .env and fill in JWT_SECRET.
+#    Set TEST_DATABASE_URL to the local test database:
+#      TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/spotted_test
+cp .env.example .env
+# (edit .env: add JWT_SECRET and TEST_DATABASE_URL)
+
+# 3. Create the schema + seed in the TEST database only:
+npm run test:db:setup
+
+# 4. Run the tests:
+npm test
+```
+
+Total: about 2 minutes after Docker pulls the image once.
+
+Without Docker, install PostgreSQL 14+ locally, create an empty database named `spotted_test`, set `TEST_DATABASE_URL` in `backend/.env` to point at it, then run `npm run test:db:setup` and `npm test`.
+
+**Safety:** `npm run test:db:setup` runs `db-setup.ts` against `TEST_DATABASE_URL` only. The safety guard still refuses to run on a database that already has tables (unless `ALLOW_DB_RESET=true`) and never touches the production database. `spotted_test` is empty and local, so setup always succeeds.
+
+## 7.6. Manual checklist
+
 **Manual checklist** (API running on port 4000; use `curl.exe` on Windows PowerShell, or Postman):
 
 1. `curl http://localhost:4000/api/health` returns `{"status":"ok"}`, and `curl -i http://localhost:4000/health` returns 404.
