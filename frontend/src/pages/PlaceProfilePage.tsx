@@ -20,6 +20,7 @@ import DataQualityBadge from '../components/DataQualityBadge'
 import EmptyState from '../components/EmptyState'
 import ErrorState from '../components/ErrorState'
 import LoadingSkeleton from '../components/LoadingSkeleton'
+import PhotoGallery from '../components/PhotoGallery'
 import type { VenueDetail } from '../types/venue'
 import { dayName, formatHours, formatPrice, getGoogleMapsUrl } from '../utils/format'
 import { formatRelative } from '../utils/time'
@@ -27,7 +28,7 @@ import { isSaved as checkIsSaved, toggleSave } from '../utils/savedStorage'
 import CrowdReportModal from '../components/CrowdReportModal'
 import { useThemeLanguage } from '../context/themeLanguageState'
 import { translateAmenity, translateCategory, type TranslationKey } from '../context/translations'
-import { LOCAL_PLACEHOLDER_PHOTO, resolveVenuePhotoUrl } from '../utils/venuePhoto'
+import { resolveVenuePhotoUrl } from '../utils/venuePhoto'
 import { getLastExploreUrl } from '../utils/exploreHistory'
 
 interface Result {
@@ -256,17 +257,8 @@ export default function PlaceProfilePage() {
             {/* Left 7 Columns: Gallery, Narrative, Amenities */}
             <div className="lg:col-span-7 space-y-6">
               {/* Photo Showcase */}
-              <div className="aspect-video w-full rounded-xl bg-slate-100 dark:bg-slate-800 overflow-hidden border border-slate-200/90 dark:border-slate-800 shadow-xs relative">
-                <img
-                  src={resolveVenuePhotoUrl(venue.id, venue.photos.value?.[0]?.url)}
-                  alt={venue.photos.value?.[0]?.caption ?? venue.name}
-                  onError={(e) => {
-                    if (e.currentTarget.src !== window.location.origin + LOCAL_PLACEHOLDER_PHOTO) {
-                      e.currentTarget.src = LOCAL_PLACEHOLDER_PHOTO
-                    }
-                  }}
-                  className="w-full h-full object-cover"
-                />
+              <div className="aspect-video min-h-80 w-full rounded-xl bg-slate-100 dark:bg-slate-800 overflow-hidden border border-slate-200/90 dark:border-slate-800 shadow-xs relative">
+                <PhotoGallery key={venue.id} photos={(venue.photos.value?.length ? venue.photos.value : [undefined]).map((p) => ({ url: resolveVenuePhotoUrl(venue.id, p?.url), alt: p?.caption ?? venue.name }))} />
                 <div className="absolute top-3 start-3">
                   <DataQualityBadge
                     label={venue.photos.quality}
@@ -275,7 +267,7 @@ export default function PlaceProfilePage() {
                   />
                 </div>
                 {venue.photos.value && venue.photos.value.length > 0 && (
-                  <div className="absolute bottom-3 end-3 bg-slate-950/70 backdrop-blur-xs text-white text-[11px] font-mono px-2.5 py-1 rounded-md">
+                  <div className={`absolute ${venue.photos.value.length > 1 ? 'bottom-20' : 'bottom-3'} end-3 z-20 bg-slate-950/70 backdrop-blur-xs text-white text-[11px] font-mono px-2.5 py-1 rounded-md`}>
                     {venue.photos.value.length} {venue.photos.value.length === 1 ? t('photoSingular') : t('photoPlural')}
                   </div>
                 )}

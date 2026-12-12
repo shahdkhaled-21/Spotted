@@ -34,7 +34,7 @@ export function getAppUrl(): string {
  * so local development and automated tests work without SMTP credentials.
  */
 export async function sendEmail(message: EmailMessage): Promise<void> {
-  const transporter = getTransporter();
+  const transporter = process.env.NODE_ENV === 'test' ? null : getTransporter();
   if (!transporter) {
     if (process.env.NODE_ENV !== 'test') {
       console.info(`[mailer] SMTP not configured. Email to ${message.to} — ${message.subject}\n${message.text}`);
