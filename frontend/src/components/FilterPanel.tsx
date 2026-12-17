@@ -3,7 +3,7 @@ import AmenityFilter from './filters/AmenityFilter'
 import CategoryFilter from './filters/CategoryFilter'
 import DistanceFilter from './filters/DistanceFilter'
 import PriceFilter from './filters/PriceFilter'
-import { OpenNowToggle, SearchFilter, SortSelect } from './filters/SimpleFilters'
+import { OpenNowToggle, SearchFilter } from './filters/SimpleFilters'
 import { focusRing } from './filters/styles'
 
 export interface ReferencePoint {
@@ -49,13 +49,6 @@ export default function FilterPanel({ resultCount, referencePoint, onApply }: Pr
     }
   }
 
-  const changeSort = (sort: NonNullable<VenueFilters['sort']>) => {
-    if (sort === 'distance' && referencePoint) {
-      setFilters({ sort, lat: filters.lat ?? referencePoint.lat, lng: filters.lng ?? referencePoint.lng })
-    } else {
-      setFilters(needsLatLng(sort, filters.maxDistanceKm) ? { sort } : { sort, lat: undefined, lng: undefined })
-    }
-  }
 
   const relax = resultCount === 0 ? pickFilterToRelax(activeFilters) : null
   const countText =
@@ -99,8 +92,7 @@ export default function FilterPanel({ resultCount, referencePoint, onApply }: Pr
         onToggle={toggleDistance}
         onChange={(km) => setFilters({ maxDistanceKm: km })}
       />
-      <SortSelect value={filters.sort} canSortByDistance={referencePoint !== null} onChange={changeSort} />
-
+      
       <div className="space-y-3 border-t border-slate-200 pt-4 dark:border-slate-800">
         <p role="status" aria-live="polite" className="text-sm font-bold text-slate-900 dark:text-slate-100">
           {countText}

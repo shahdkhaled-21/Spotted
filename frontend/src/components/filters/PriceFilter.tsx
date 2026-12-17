@@ -10,8 +10,8 @@ export default function PriceFilter({ priceMin, priceMax, onChange }: Props) {
   return (
     <fieldset className="m-0 border-0 p-0">
       <legend className={legendClass}>Price</legend>
-      <div className="grid grid-cols-4 gap-2">
-        {PRICE_LEVELS.map(({ level, symbol, spend }) => {
+      <div className="grid grid-cols-2 gap-2">
+        {PRICE_LEVELS.map(({ level, spend }) => {
           const selected = priceMin !== undefined && priceMax !== undefined && level >= priceMin && level <= priceMax
           return (
             <button
@@ -23,7 +23,7 @@ export default function PriceFilter({ priceMin, priceMax, onChange }: Props) {
               className={`${toggleButtonClass(selected)} ${focusRing}`}
             >
               {selected && <span aria-hidden="true">✓</span>}
-              {symbol}
+              {spend}
             </button>
           )
         })}

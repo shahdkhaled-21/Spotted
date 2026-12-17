@@ -8,6 +8,7 @@ import StudyLogger from './components/StudyLogger'
 import LoadingSkeleton from './components/LoadingSkeleton'
 import ErrorBoundary from './components/ErrorBoundary'
 import RequireAuth from './auth/RequireAuth'
+import Footer from './components/Footer'
 
 const ExplorePage = lazy(() => import('./pages/ExplorePage'))
 const PlaceProfilePage = lazy(() => import('./pages/PlaceProfilePage'))
@@ -60,6 +61,7 @@ export default function App() {
               </Suspense>
             </ErrorBoundary>
           </main>
+          <Footer />
           {/* Option C: Floating Ambient Language & Theme Dock */}
           <FloatingAmbientDock />
           <StudyLogger />

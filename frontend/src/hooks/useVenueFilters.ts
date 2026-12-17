@@ -3,6 +3,7 @@
 import { useCallback, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import type { PriceLevel } from '../types/venue'
+import { describePrice } from '../components/filters/priceLevels'
 
 const SORTS = ['distance', 'name', 'price'] as const
 
@@ -87,9 +88,7 @@ export function useVenueFilters() {
     if (filters.q) list.push({ key: 'q', label: `Search: ${filters.q}` })
     filters.category?.forEach((c) => list.push({ key: 'category', label: c, value: c }))
     if (filters.priceMin !== undefined && filters.priceMax !== undefined) {
-      const low = '$'.repeat(filters.priceMin)
-      const high = '$'.repeat(filters.priceMax)
-      list.push({ key: 'priceMin', label: filters.priceMin === filters.priceMax ? low : `${low} to ${high}` })
+      list.push({ key: 'priceMin', label: describePrice(filters.priceMin, filters.priceMax) })
     }
     filters.amenities?.forEach((a) => list.push({ key: 'amenities', label: a, value: a }))
     if (filters.openNow) list.push({ key: 'openNow', label: 'Open now' })
