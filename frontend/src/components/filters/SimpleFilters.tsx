@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import type { VenueFilters } from '../../hooks/useVenueFilters'
 import { focusRing, legendClass } from './styles'
 
-const inputClass = `min-h-[44px] w-full rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-900 placeholder:text-slate-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 ${focusRing}`
+const baseInputClass = `min-h-[44px] rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-900 placeholder:text-slate-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 ${focusRing}`
+const inputClass = `w-full ${baseInputClass}`
 
 // Text search (FR-3). Waits 300 ms after typing stops, so the URL and results do not change per key.
 export function SearchFilter({ value, onChange }: { value?: string; onChange: (q: string | undefined) => void }) {
@@ -32,7 +33,7 @@ export function SearchFilter({ value, onChange }: { value?: string; onChange: (q
         type="search"
         value={draft ?? value ?? ''}
         onChange={(e) => setDraft(e.target.value)}
-        placeholder="Name, category or keyword"
+        placeholder="Name, Category or Keyword"
         className={inputClass}
       />
     </div>
@@ -71,23 +72,31 @@ export function OpenNowToggle({ checked, onChange }: { checked: boolean; onChang
 }
 
 // Sort (FR-21). "Nearest first" needs a reference point, so it is disabled without one.
+// Sort (FR-21). "Nearest first" needs a reference point, so it is disabled without one.
 export function SortSelect({
   value,
   canSortByDistance,
   onChange,
+  inline = false,
 }: {
   value?: VenueFilters['sort']
   canSortByDistance: boolean
   onChange: (sort: NonNullable<VenueFilters['sort']>) => void
+  inline?: boolean
 }) {
   return (
-    <div>
-      <label htmlFor="filter-sort" className={legendClass}>Sort by</label>
+    <div className={inline ? 'flex items-center gap-2' : undefined}>
+      <label
+        htmlFor="filter-sort"
+        className={inline ? 'whitespace-nowrap text-xs font-semibold text-slate-700 dark:text-slate-300' : legendClass}
+      >
+        Sort by
+      </label>
       <select
         id="filter-sort"
         value={value ?? 'name'}
         onChange={(e) => onChange(e.target.value as NonNullable<VenueFilters['sort']>)}
-        className={inputClass}
+        className={inline ? baseInputClass : inputClass}
       >
         <option value="name">Name (A to Z)</option>
         <option value="price">Price (low to high)</option>

@@ -16,6 +16,7 @@ export interface MapArea {
 interface Props {
   venues?: VenueSummary[]
   selectedId?: number | null
+  fitAllSignal?: number
   onSelect?: (id: number) => void
   userLocation?: { latitude: number; longitude: number } | null
   onViewportMoved?: (area: MapArea) => void
@@ -72,6 +73,25 @@ function MapPanController({
   return null
 }
 
+// Zooms the map so every venue pin is visible. Runs each time the signal number changes.
+function FitAllController({ venues, signal }: { venues: VenueSummary[]; signal: number }) {
+  const map = useMap()
+
+  useEffect(() => {
+    if (signal === 0) return
+    const size = map.getSize()
+    if (!size.x || !size.y) return
+    const points = venues
+      .filter((v) => Number.isFinite(v.location.latitude) && Number.isFinite(v.location.longitude))
+      .map((v) => [v.location.latitude, v.location.longitude] as [number, number])
+    if (points.length === 0) return
+    map.flyToBounds(points, { padding: [48, 48], maxZoom: 16, duration: 1 })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signal])
+
+  return null
+}
+
 // Notifies ExplorePage only when the user drags or zooms the map manually.
 function MapMoveTracker({ onViewportMoved }: { onViewportMoved?: (area: MapArea) => void }) {
   const map = useMapEvents({
@@ -105,6 +125,7 @@ export default function MapView({
   onSelect,
   userLocation = null,
   onViewportMoved,
+  fitAllSignal = 0,
 }: Props) {
   const tileUrl = config.map.tileUrl
   const tileAttribution = config.map.attribution
@@ -137,6 +158,7 @@ export default function MapView({
         userLocation={userLocation}
       />
       <MapMoveTracker onViewportMoved={onViewportMoved} />
+      <FitAllController venues={venues} signal={fitAllSignal} />
 
       {/* User's Current Location Marker (Pulse Beacon) */}
       {userLocation && (
