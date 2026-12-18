@@ -14,7 +14,7 @@
 
 ### 1 General rules
 
-- **Base URL (development):** `http://localhost:4000/api`. Every endpoint below is relative to it. For example, `GET /venues` means `GET http://localhost:4000/api/venues`.
+- **Base URL (development):** `http://localhost:4000/api`. **Production:** `https://spotted-api.vercel.app/api`. Every endpoint below is relative to it. For example, `GET /venues` means `GET /api/venues`.
 - **Content type:** JSON only.
 - **Auth:** JWT sent as `Authorization: Bearer <token>`. Token lifetime 7 days (`JWT_EXPIRES_IN=7d`). No refresh tokens. Logging out means the frontend deletes the token.
 - **CORS:** allow the origin in `CORS_ORIGIN` (default `http://localhost:5173`), including the `Authorization` header.
@@ -37,7 +37,14 @@
 | `GET /venues/:id` | no | 200 `VenueDetail` | 404 `NOT_FOUND` if missing |
 | `POST /auth/register` | no | 201 `{ "token", "user" }` | Body `{ name, email, password }`. Password 8 to 72 bytes. 409 if the email exists. 429 `RATE_LIMITED` after too many accounts from one network address. The user is logged in straight away |
 | `POST /auth/login` | no | 200 `{ "token", "user" }` | Body `{ email, password }`. 401 for wrong credentials, with the same message for "unknown email" and "wrong password". 429 `RATE_LIMITED` after too many failed attempts from one address |
-| `GET /me` | yes | 200 `User` | **New.** Lets the frontend restore the session on page load |
+| `GET /me` | yes | 200 `User` | Lets the frontend restore the session on page load |
+| `PATCH /me` | yes | 200 `User` | Body `{ name?, currentPassword?, newPassword? }`. Updates display name and/or password (verifies `currentPassword` with `bcryptjs`) |
+| `GET /me/crowd-reports` | yes | 200 list of user's reports | Newest first, includes `venueId`, `venueName`, `venueCategory`, `level`, `reportedAt`, `quality`, `isStale` |
+| `GET /auth/verification-status` | yes | 200 `{ emailVerified }` | Returns whether the signed-in user's email is verified |
+| `POST /auth/verify-email` | no | 200 `{ verified: true }` | Body `{ token }`. Marks `email_verified = true` when token matches and is not expired (24 h) |
+| `POST /auth/resend-verification` | no | 200 `{ sent: true }` | Body `{ email }`. Resends verification link if account is unverified |
+| `POST /auth/forgot-password` | no | 200 `{ message }` | Body `{ email }`. Sends 1 h reset link **only** if email is registered and verified |
+| `POST /auth/reset-password` | no | 200 `{ reset: true }` | Body `{ token, newPassword }`. Resets password when token matches and is not expired |
 | `GET /me/saved-places` | yes | 200 list of `VenueSummary` plus `savedAt` | |
 | `POST /me/saved-places` | yes | 201 (200 if already saved) | Body `{ venueId }`. Idempotent. 404 if the venue does not exist |
 | `DELETE /me/saved-places/:venueId` | yes | 204 | Also 204 if it was not saved |

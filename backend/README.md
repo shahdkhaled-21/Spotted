@@ -117,7 +117,7 @@ This account exists only in the seed data for development and tests. Do not use 
 
 ## 6. Endpoints
 
-All paths are relative to `http://localhost:4000/api`.
+All paths are relative to `http://localhost:4000/api` (live production: `https://spotted-api.vercel.app/api`).
 
 | Method and path | Auth | Owner | Status |
 |---|---|---|---|
@@ -125,12 +125,16 @@ All paths are relative to `http://localhost:4000/api`.
 | `GET /categories`, `GET /amenities` | no | Nada | done |
 | `GET /venues` | no | Nada | done |
 | `GET /venues/:id` | no | Nada | done |
-| `POST /auth/register` | no | Nada | done (returns a token) |
+| `POST /auth/register` | no | Nada | done (returns token, sends verification email) |
 | `POST /auth/login` | no | Nada | done |
-| `GET /me` | yes | Nesma (BE-4) | done |
-| `GET /me/saved-places`, `POST /me/saved-places`, `DELETE /me/saved-places/:venueId` | yes | Nesma (BE-5) | done |
-| `GET /me/comparisons`, `POST /me/comparisons`, `DELETE /me/comparisons/:id` | yes | Nesma (BE-5) | done |
-| `GET /venues/:id/crowd-reports`, `POST /venues/:id/crowd-reports` | POST only | Nesma (BE-5) | done |
+| `GET /auth/verification-status` | yes | Shahd | done |
+| `POST /auth/verify-email`, `POST /auth/resend-verification` | no | Shahd | done |
+| `POST /auth/forgot-password`, `POST /auth/reset-password` | no | Shahd | done (reset sent only to verified emails) |
+| `GET /me`, `PATCH /me` | yes | Nada / Shahd | done (update name and/or password) |
+| `GET /me/crowd-reports` | yes | Shahd | done (caller's submitted crowd reports) |
+| `GET /me/saved-places`, `POST /me/saved-places`, `DELETE /me/saved-places/:venueId` | yes | Nada | done |
+| `GET /me/comparisons`, `POST /me/comparisons`, `DELETE /me/comparisons/:id` | yes | Nada | done |
+| `GET /venues/:id/crowd-reports`, `POST /venues/:id/crowd-reports` | POST only | Nada | done |
 
 Crowd reports: a user can report the same place only once per `CROWD_REPORT_COOLDOWN_MINUTES` (default 10). A second report earlier answers `429 RATE_LIMITED` with a message saying how many minutes to wait (also in the `Retry-After` header and in `error.details[0].retryAfterSeconds`). The check uses the database, so it survives a server restart.
 
