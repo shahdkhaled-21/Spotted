@@ -3,7 +3,8 @@ import express from 'express';
 import helmet from 'helmet';
 import path from 'node:path';
 import type { Pool } from 'pg';
-import type { Config } from './config';
+import { loadConfig, type Config } from './config';
+import { createPool } from './db';
 import { errorHandler, notFoundHandler } from './errors';
 import { requireAuth } from './middleware/auth';
 import { createLimiters, requireJsonBody } from './middleware/rateLimit';
@@ -81,3 +82,15 @@ export function createApp({ pool, config, now = () => new Date(), log = config.n
   app.use(errorHandler);
   return app;
 }
+
+// Vercel's zero-config Express runtime imports src/app.ts and expects the Express app as the default export.
+const defaultApp =
+  process.env.VERCEL === '1'
+    ? (() => {
+        const config = loadConfig();
+        const pool = createPool(config.databaseUrl);
+        return createApp({ pool, config });
+      })()
+    : undefined;
+
+export default defaultApp;
