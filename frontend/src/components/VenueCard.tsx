@@ -19,6 +19,7 @@ import { useThemeLanguage } from '../context/themeLanguageState'
 import { translateCategory } from '../context/translations'
 import DataQualityBadge from './DataQualityBadge'
 import { LOCAL_PLACEHOLDER_PHOTO, resolveVenuePhotoUrl } from '../utils/venuePhoto'
+import { priceSpendText } from './filters/priceLevels'
 
 interface VenueCardProps {
   venue: VenueSummary
@@ -35,6 +36,7 @@ export default function VenueCard({
 }: VenueCardProps) {
   const { t, language, isRtl } = useThemeLanguage()
   const [isHovered, setIsHovered] = useState(false)
+  const [imgLoaded, setImgLoaded] = useState(false)
   const [inCompare, setInCompare] = useState(() => isInCompare(venue.id))
   const [saved, setSaved] = useState(() => isSaved(venue.id))
   const crowd = venue.crowd?.value
@@ -51,7 +53,7 @@ export default function VenueCard({
   }, [venue.id])
 
   const photoUrl = resolveVenuePhotoUrl(venue.id, venue.primaryPhotoUrl)
-  const priceText = venue.priceLevel ? '£'.repeat(venue.priceLevel) : null
+  const priceText = venue.priceLevel ? priceSpendText(venue.priceLevel, language) : null
   const googleMapsUrl = getGoogleMapsUrl(
     venue.location.latitude,
     venue.location.longitude,
@@ -101,7 +103,7 @@ export default function VenueCard({
           onSelect?.(venue.id)
         }
       }}
-      className={`group relative cursor-pointer rounded-2xl transition-all duration-300 bg-white dark:bg-slate-900 flex flex-col justify-between border overflow-hidden outline-hidden ${
+            className={`group relative cursor-pointer rounded-2xl transition-all duration-300 bg-white dark:bg-slate-900 flex flex-col justify-between border overflow-hidden outline-hidden hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:ring-2 focus-visible:ring-indigo-600 ${
         selected
           ? 'border-indigo-600 dark:border-indigo-500 ring-2 ring-indigo-600/30 dark:ring-indigo-500/40 shadow-lg bg-indigo-50/10 dark:bg-indigo-950/20'
           : 'border-slate-200/90 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-500 hover:shadow-xl'
@@ -109,7 +111,7 @@ export default function VenueCard({
       aria-selected={selected}
     >
       {/* ── 1. Image Preview with Darkening Dim & Text Overlay on Hover ── */}
-      <div className="relative h-60 w-full bg-slate-900 overflow-hidden">
+        <div className="relative h-60 w-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
         {photoUrl ? (
           <img
             src={photoUrl}
@@ -118,14 +120,18 @@ export default function VenueCard({
             height={240}
             loading="lazy"
             decoding="async"
+                        onLoad={() => setImgLoaded(true)}
             onError={(e) => {
               if (e.currentTarget.src !== window.location.origin + LOCAL_PLACEHOLDER_PHOTO) {
                 e.currentTarget.src = LOCAL_PLACEHOLDER_PHOTO
+              } else {
+                setImgLoaded(true)
               }
             }}
-            className={`w-full h-full object-cover transition-all duration-300 ${
-              isHovered ? 'scale-105 brightness-[0.22] blur-[1px]' : 'brightness-[0.92]'
-            }`}
+            className={`w-full h-full object-cover transition-all duration-300 motion-reduce:transition-none ${
+              imgLoaded ? 'opacity-100' : 'opacity-0'
+            } ${isHovered ? 'scale-[1.03] motion-reduce:scale-100 brightness-[0.22] blur-[1px]' : 'brightness-[0.92]'}`}
+
           />
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center text-slate-400 text-xs">
