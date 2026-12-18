@@ -2,6 +2,8 @@ import { getAmenities } from '../../api/venues'
 import ListStatus from './ListStatus'
 import { useNamedList } from './useNamedList'
 import { focusRing, legendClass } from './styles'
+import { useThemeLanguage } from '../../context/themeLanguageState'
+import { translateAmenity } from '../../context/translations'
 
 interface Props {
   selected: string[]
@@ -10,14 +12,15 @@ interface Props {
 
 // Amenity checkboxes from GET /amenities. A venue must have ALL selected ones (FR-8).
 export default function AmenityFilter({ selected, onChange }: Props) {
+  const { t, language } = useThemeLanguage()
   const { names, status, message, retry } = useNamedList(getAmenities)
   const toggle = (name: string) =>
     onChange(selected.includes(name) ? selected.filter((a) => a !== name) : [...selected, name])
 
   return (
     <fieldset className="m-0 border-0 p-0">
-      <legend className={legendClass}>Amenities</legend>
-      <p className="mb-1 text-xs text-slate-600 dark:text-slate-400">Places must have all you select.</p>
+      <legend className={legendClass}>{t('filterAmenities')}</legend>
+      <p className="mb-1 text-xs text-slate-600 dark:text-slate-400">{t('amenitiesHint')}</p>
       <ListStatus status={status} message={message} noun="amenities" onRetry={retry} />
       <ul className="m-0 list-none p-0">
         {names.map((name) => (
@@ -29,7 +32,7 @@ export default function AmenityFilter({ selected, onChange }: Props) {
                 onChange={() => toggle(name)}
                 className={`h-5 w-5 cursor-pointer accent-indigo-700 ${focusRing}`}
               />
-              {name}
+              {translateAmenity(name, language)}
             </label>
           </li>
         ))}

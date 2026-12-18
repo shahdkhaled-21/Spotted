@@ -20,11 +20,13 @@ import { useVenueFilters, type VenueFilters } from '../hooks/useVenueFilters'
 import { useThemeLanguage } from '../context/themeLanguageState'
 
 import { saveLastExploreUrl } from '../utils/exploreHistory'
+import LoadingSkeleton from '../components/LoadingSkeleton'
+import { translateDistrict } from '../context/translations'
 
 export default function ExplorePage() {
   const location = useLocation()
   const userLoc = useUserLocation()
-  const { t } = useThemeLanguage()
+  const { t, language } = useThemeLanguage()
   const { filters, setFilters, removeFilter, clearAll, activeFilters, count } = useVenueFilters()
   const [fitAllSignal, setFitAllSignal] = useState(0)
 
@@ -122,13 +124,13 @@ export default function ExplorePage() {
   const excludedCount = fetchState.excludedCount
   const error = fetchState.error
 
-  const referencePoint: ReferencePoint = useMemo(
+    const referencePoint: ReferencePoint = useMemo(
     () => ({
       lat: userLoc.latitude,
       lng: userLoc.longitude,
-      label: userLoc.district ? `${userLoc.district}` : 'Alexandria Center',
+      label: userLoc.district ? translateDistrict(userLoc.district, language) : t('alexandriaCenter'),
     }),
-    [userLoc.latitude, userLoc.longitude, userLoc.district],
+    [userLoc.latitude, userLoc.longitude, userLoc.district, language, t],
   )
 
   const handleSearchThisArea = () => {
@@ -186,7 +188,7 @@ export default function ExplorePage() {
             className="lg:hidden inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-2 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 rounded-lg text-xs font-bold shadow-2xs transition-colors cursor-pointer"
           >
             <SlidersHorizontal className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-            <span>Filters{count > 0 ? ` (${count})` : ''}</span>
+            <span>{t('filtersTitle')}{count > 0 ? ` (${count})` : ''}</span>
           </button>
 
           <button
@@ -236,7 +238,7 @@ export default function ExplorePage() {
                   className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-indigo-700 px-4 text-xs font-bold text-white shadow-md hover:bg-indigo-800 cursor-pointer transition-colors"
                 >
                   <Search className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Search this area</span>
+                <span>{t('searchThisArea')}</span>
                 </button>
               </div>
             )}
@@ -290,19 +292,19 @@ export default function ExplorePage() {
             onSortChange={changeSort}
           />
 
-          {filters.openNow && excludedCount > 0 && (
+                    {filters.openNow && excludedCount > 0 && (
             <p
               role="status"
               className="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-medium text-amber-900 dark:border-amber-900 dark:bg-amber-950/60 dark:text-amber-200"
             >
-              {excludedCount} {excludedCount === 1 ? 'place' : 'places'} left out because their opening hours are not available.
+              {excludedCount === 1
+                ? t('leftOutNoticeOne')
+                : t('leftOutNotice').replace('{n}', String(excludedCount))}
             </p>
           )}
 
-          {loading && (
-            <div className="p-12 text-center bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
-              <p className="text-sm text-slate-600 dark:text-slate-400 animate-pulse">{t('loadingPlaces')}</p>
-            </div>
+                    {loading && venues.length === 0 && (
+            <LoadingSkeleton variant="venues" count={6} label={t('loadingPlaces')} />
           )}
 
           {error && (
@@ -328,7 +330,7 @@ export default function ExplorePage() {
             </div>
           )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+            <div className={`grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5 transition-opacity ${loading ? 'opacity-60' : ''}`}>
             {venues.map((venue) => (
               <div key={venue.id} id={`venue-card-${venue.id}`} className="scroll-mt-24">
                 <VenueCard

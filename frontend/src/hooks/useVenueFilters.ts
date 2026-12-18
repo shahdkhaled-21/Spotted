@@ -4,6 +4,8 @@ import { useCallback, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import type { PriceLevel } from '../types/venue'
 import { describePrice } from '../components/filters/priceLevels'
+import { useThemeLanguage } from '../context/themeLanguageState'
+import { translateAmenity, translateCategory } from '../context/translations'
 
 const SORTS = ['distance', 'name', 'price'] as const
 
@@ -71,6 +73,7 @@ function serialize(filters: VenueFilters): URLSearchParams {
 }
 
 export function useVenueFilters() {
+  const { t, language } = useThemeLanguage()
   const [searchParams, setSearchParams] = useSearchParams()
   const filters = useMemo(() => parse(searchParams), [searchParams])
 
@@ -83,20 +86,27 @@ export function useVenueFilters() {
     [filters, setSearchParams],
   )
 
-  const activeFilters = useMemo<ActiveFilter[]>(() => {
+    const activeFilters = useMemo<ActiveFilter[]>(() => {
     const list: ActiveFilter[] = []
-    if (filters.q) list.push({ key: 'q', label: `Search: ${filters.q}` })
-    filters.category?.forEach((c) => list.push({ key: 'category', label: c, value: c }))
+    if (filters.q) list.push({ key: 'q', label: `${t('searchChipPrefix')}: ${filters.q}` })
+    filters.category?.forEach((c) =>
+      list.push({ key: 'category', label: translateCategory(c, language), value: c }),
+    )
     if (filters.priceMin !== undefined && filters.priceMax !== undefined) {
-      list.push({ key: 'priceMin', label: describePrice(filters.priceMin, filters.priceMax) })
+      list.push({ key: 'priceMin', label: describePrice(filters.priceMin, filters.priceMax, language) })
     }
-    filters.amenities?.forEach((a) => list.push({ key: 'amenities', label: a, value: a }))
-    if (filters.openNow) list.push({ key: 'openNow', label: 'Open now' })
+    filters.amenities?.forEach((a) =>
+      list.push({ key: 'amenities', label: translateAmenity(a, language), value: a }),
+    )
+    if (filters.openNow) list.push({ key: 'openNow', label: t('filterOpenNow') })
     if (filters.maxDistanceKm !== undefined) {
-      list.push({ key: 'maxDistanceKm', label: `Within ${filters.maxDistanceKm} km` })
+      list.push({
+        key: 'maxDistanceKm',
+        label: `${t('withinKm')} ${filters.maxDistanceKm} ${t('kmUnit')}`,
+      })
     }
     return list
-  }, [filters])
+  }, [filters, t, language])
 
   const removeFilter = useCallback(
     (f: ActiveFilter) => {
