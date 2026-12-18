@@ -5,6 +5,7 @@ import DistanceFilter from './filters/DistanceFilter'
 import PriceFilter from './filters/PriceFilter'
 import { OpenNowToggle, SearchFilter } from './filters/SimpleFilters'
 import { focusRing } from './filters/styles'
+import { useThemeLanguage } from '../context/themeLanguageState'
 
 export interface ReferencePoint {
   lat: number
@@ -32,6 +33,7 @@ function pickFilterToRelax(active: ActiveFilter[]): ActiveFilter | null {
 }
 
 export default function FilterPanel({ resultCount, referencePoint, onApply }: Props) {
+  const { t } = useThemeLanguage()
   const { filters, setFilters, removeFilter, clearAll, activeFilters, count } = useVenueFilters()
 
   const distanceOn = filters.maxDistanceKm !== undefined
@@ -49,19 +51,29 @@ export default function FilterPanel({ resultCount, referencePoint, onApply }: Pr
     }
   }
 
-
   const relax = resultCount === 0 ? pickFilterToRelax(activeFilters) : null
   const countText =
-    resultCount === null ? 'Updating results…' : `${resultCount} ${resultCount === 1 ? 'place' : 'places'}`
+    resultCount === null
+      ? t('updatingResults')
+      : resultCount === 1
+        ? t('onePlace')
+        : t('nPlaces').replace('{n}', String(resultCount))
+  const applyText =
+    resultCount === null
+      ? t('showPlaces')
+      : resultCount === 1
+        ? t('showOnePlace')
+        : t('showNPlaces').replace('{n}', String(resultCount))
 
   return (
     <section
-      aria-label="Filters"
-      className="space-y-5 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
+      aria-label={t('filtersTitle')}
+      className="grid gap-6 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
     >
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-base font-bold text-slate-900 dark:text-white">
-          Filters{count > 0 ? ` (${count})` : ''}
+          {t('filtersTitle')}
+          {count > 0 ? ` (${count})` : ''}
         </h2>
         {count > 0 && (
           <button
@@ -69,7 +81,7 @@ export default function FilterPanel({ resultCount, referencePoint, onApply }: Pr
             onClick={clearAll}
             className={`min-h-[44px] cursor-pointer rounded-lg px-3 text-xs font-bold text-indigo-700 hover:bg-indigo-50 dark:text-indigo-300 dark:hover:bg-indigo-950 ${focusRing}`}
           >
-            Clear all
+            {t('filterClearAll')}
           </button>
         )}
       </div>
@@ -92,7 +104,7 @@ export default function FilterPanel({ resultCount, referencePoint, onApply }: Pr
         onToggle={toggleDistance}
         onChange={(km) => setFilters({ maxDistanceKm: km })}
       />
-      
+
       <div className="space-y-3 border-t border-slate-200 pt-4 dark:border-slate-800">
         <p role="status" aria-live="polite" className="text-sm font-bold text-slate-900 dark:text-slate-100">
           {countText}
@@ -100,20 +112,22 @@ export default function FilterPanel({ resultCount, referencePoint, onApply }: Pr
 
         {resultCount === 0 && (
           <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
-            <p className="font-bold">No places match these filters.</p>
+            <p className="font-bold">{t('noMatchTitle')}</p>
             {relax ? (
               <>
-                <p className="mt-1">Try removing “{relax.label}”.</p>
+                <p className="mt-1">
+                  {t('tryRemoving')} “{relax.label}”.
+                </p>
                 <button
                   type="button"
                   onClick={() => removeFilter(relax)}
                   className={`mt-2 min-h-[44px] cursor-pointer rounded-lg border border-amber-700 px-3 font-bold ${focusRing}`}
                 >
-                  Remove “{relax.label}”
+                  {t('removeWord')} “{relax.label}”
                 </button>
               </>
             ) : (
-              <p className="mt-1">No places are available right now.</p>
+              <p className="mt-1">{t('noPlacesNow')}</p>
             )}
           </div>
         )}
@@ -124,7 +138,7 @@ export default function FilterPanel({ resultCount, referencePoint, onApply }: Pr
             onClick={onApply}
             className={`min-h-[44px] w-full cursor-pointer rounded-lg bg-indigo-700 px-4 text-sm font-bold text-white hover:bg-indigo-800 ${focusRing}`}
           >
-            {resultCount === null ? 'Show places' : `Show ${countText}`}
+            {applyText}
           </button>
         )}
       </div>

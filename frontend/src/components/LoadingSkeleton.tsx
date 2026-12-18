@@ -1,4 +1,4 @@
-export type LoadingSkeletonVariant = "card" | "list" | "profile";
+export type LoadingSkeletonVariant = "card" | "list" | "profile" | "venues";
 
 export interface LoadingSkeletonProps {
   variant?: LoadingSkeletonVariant;
@@ -18,6 +18,10 @@ const SHIMMER_CSS = `
   background-color: #e5e7eb;
   background-image: linear-gradient(90deg, #e5e7eb 0%, #f3f4f6 50%, #e5e7eb 100%);
   background-size: 200% 100%;
+}
+  .dark .spotted-shimmer {
+  background-color: #1e293b;
+  background-image: linear-gradient(90deg, #1e293b 0%, #334155 50%, #1e293b 100%);
 }
 @media (prefers-reduced-motion: no-preference) {
   .spotted-shimmer { animation: spotted-shimmer 1.6s ease-in-out infinite; }
@@ -111,6 +115,34 @@ function ProfileSkeleton() {
   );
 }
 
+function VenueGridCardSkeleton() {
+  return (
+    <div
+      aria-hidden="true"
+      className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white dark:border-slate-800 dark:bg-slate-900"
+    >
+      <div className="spotted-shimmer flex h-60 w-full items-center justify-center">
+        <PinMark />
+      </div>
+      <div className="flex flex-col gap-3 p-4">
+        <div className="flex items-center justify-between">
+          <Block className="h-3 w-16" />
+          <Block className="h-5 w-20 rounded-full" />
+        </div>
+        <Block className="h-5 w-3/4" />
+        <div className="flex items-center justify-between border-t border-slate-100 pt-3 dark:border-slate-800">
+          <Block className="h-4 w-20" />
+          <Block className="h-4 w-24" />
+        </div>
+        <div className="flex items-center justify-between">
+          <Block className="h-4 w-24" />
+          <Block className="h-4 w-28" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function LoadingSkeleton({
   variant = "card",
   count = 3,
@@ -128,8 +160,14 @@ export default function LoadingSkeleton({
     >
       <style>{SHIMMER_CSS}</style>
       <span className="sr-only">{label}</span>
-      {variant === "profile" ? (
+            {variant === "profile" ? (
         <ProfileSkeleton />
+      ) : variant === "venues" ? (
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          {items.map((_, i) => (
+            <VenueGridCardSkeleton key={i} />
+          ))}
+        </div>
       ) : variant === "list" ? (
         <div>
           {items.map((_, i) => (

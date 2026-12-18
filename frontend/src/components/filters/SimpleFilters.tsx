@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import type { VenueFilters } from '../../hooks/useVenueFilters'
 import { focusRing, legendClass } from './styles'
+import { useThemeLanguage } from '../../context/themeLanguageState'
 
 const baseInputClass = `min-h-[44px] rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-900 placeholder:text-slate-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 ${focusRing}`
 const inputClass = `w-full ${baseInputClass}`
 
 // Text search (FR-3). Waits 300 ms after typing stops, so the URL and results do not change per key.
 export function SearchFilter({ value, onChange }: { value?: string; onChange: (q: string | undefined) => void }) {
+  const { t } = useThemeLanguage()
   // draft is what the person is typing right now; null means "show the value from the URL".
   const [draft, setDraft] = useState<string | null>(null)
 
@@ -27,13 +29,13 @@ export function SearchFilter({ value, onChange }: { value?: string; onChange: (q
 
   return (
     <div>
-      <label htmlFor="filter-search" className={legendClass}>Search</label>
+      <label htmlFor="filter-search" className={legendClass}>{t('filterSearch')}</label>
       <input
         id="filter-search"
         type="search"
         value={draft ?? value ?? ''}
         onChange={(e) => setDraft(e.target.value)}
-        placeholder="Name, Category or Keyword"
+        placeholder={t('searchFieldPlaceholder')}
         className={inputClass}
       />
     </div>
@@ -42,11 +44,12 @@ export function SearchFilter({ value, onChange }: { value?: string; onChange: (q
 
 // Open now switch (FR-7). Venues with unknown hours are left out, and the text says so.
 export function OpenNowToggle({ checked, onChange }: { checked: boolean; onChange: (on: boolean) => void }) {
+  const { t } = useThemeLanguage()
   return (
     <div className="flex items-center justify-between gap-3">
       <div>
-        <span id="open-now-label" className="text-sm font-bold text-slate-900 dark:text-slate-100">Open now</span>
-        <p className="text-xs text-slate-600 dark:text-slate-400">Places with unknown hours are left out.</p>
+        <span id="open-now-label" className="text-sm font-bold text-slate-900 dark:text-slate-100">{t('filterOpenNow')}</span>
+        <p className="text-xs text-slate-600 dark:text-slate-400">{t('openNowHint')}</p>
       </div>
       <button
         type="button"
@@ -64,14 +67,13 @@ export function OpenNowToggle({ checked, onChange }: { checked: boolean; onChang
           }`}
           aria-hidden="true"
         >
-          {checked ? 'On' : 'Off'}
+          {checked ? t('switchOn') : t('switchOff')}
         </span>
       </button>
     </div>
   )
 }
 
-// Sort (FR-21). "Nearest first" needs a reference point, so it is disabled without one.
 // Sort (FR-21). "Nearest first" needs a reference point, so it is disabled without one.
 export function SortSelect({
   value,
@@ -84,13 +86,14 @@ export function SortSelect({
   onChange: (sort: NonNullable<VenueFilters['sort']>) => void
   inline?: boolean
 }) {
+  const { t } = useThemeLanguage()
   return (
     <div className={inline ? 'flex items-center gap-2' : undefined}>
       <label
         htmlFor="filter-sort"
         className={inline ? 'whitespace-nowrap text-xs font-semibold text-slate-700 dark:text-slate-300' : legendClass}
       >
-        Sort by
+        {t('filterSortBy')}
       </label>
       <select
         id="filter-sort"
@@ -98,10 +101,11 @@ export function SortSelect({
         onChange={(e) => onChange(e.target.value as NonNullable<VenueFilters['sort']>)}
         className={inline ? baseInputClass : inputClass}
       >
-        <option value="name">Name (A to Z)</option>
-        <option value="price">Price (low to high)</option>
+        <option value="name">{t('sortName')}</option>
+        <option value="price">{t('sortPrice')}</option>
         <option value="distance" disabled={!canSortByDistance}>
-          Distance (nearest first){canSortByDistance ? '' : ' - needs location'}
+          {t('sortDistance')}
+          {canSortByDistance ? '' : t('sortNeedsLocation')}
         </option>
       </select>
     </div>
