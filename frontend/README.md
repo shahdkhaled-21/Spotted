@@ -2,14 +2,19 @@
 
 React 19 + TypeScript web app built with Vite, styled with Tailwind CSS v4, with interactive maps rendered via Leaflet (`react-leaflet`).
 
+**Live URL:** https://spotted-alex.vercel.app
+
 ## Features
 
-- **Bilingual (English & Arabic RTL):** Complete translations for UI, categories, amenities, and Alexandria districts with dynamic `<html dir="rtl">` switching.
-- **Dark Mode & Light Mode:** Accessible contrast with semantic slate tokens, dark-mode map tiles, and persistent storage.
-- **Interactive Leaflet Map:** Panoramic coastal view of Alexandria with smooth pan-to-pin, GPS detection, and district quick-jumping.
-- **Head-to-Head Venue Comparison:** Compare up to 3 venues side-by-side with goal filters (Study, Coffee, Late Night), value/study/vibe scorecards, and differences-only amenities matrix.
-- **Pocket Binder (Saved Places):** Split-screen layout (cards feed + sticky map), private sticky notes, and one-click directions.
-- **Transparent Data-Trust Badges:** Every data point clearly shows its provenance (`verified`, `estimated`, `user_reported`, `simulated`, or `unavailable`).
+- **Server-Side Explore & Filtering:** `FilterPanel`, `FilterChips`, URL-synced filter state (`useVenueFilters`), 300 ms search debounce, `AbortSignal` cancellation, `"Open now"` left-out notice, and manual `"Search this area"`.
+- **Interactive Leaflet Map:** Bidirectional pin ↔ card sync, fit-all-pins, GPS detection, district quick-jumping, and mobile bottom-sheet / full-screen filter sheet.
+- **Side-by-Side Comparison (`/compare`):** Compare 2–3 venues with shareable URLs, per-cell badges, difference highlighting, and save-to-account support.
+- **Saved Places & Comparisons (`/saved`):** Backed by `/api/me/saved-places` and `/api/me/comparisons`, split-screen layout on desktop and `List | Map` switch on mobile.
+- **Accounts, Profile & Email Flows:** `/login`, `/signup`, `/profile` (edit name, change password, view submitted crowd reports), `/verify-email`, and `/reset-password`.
+- **Bilingual (English & Arabic RTL) & Dark/Light Mode:** Logical Tailwind utilities and dynamic `<html dir="rtl">` switching.
+- **Transparent Data-Trust Badges:** Every fact displays `DataQualityBadge` (`verified`, `estimated`, `user_reported`, `simulated`, or `unavailable`).
+- **Performance & Resilience:** Route-level `React.lazy` splitting, map-tile `preconnect` hints, `ErrorBoundary`, and SPA fallback routing (`vercel.json`, `public/_redirects`).
+- **Study-Mode Logger:** Hidden by default; activate with `?study=P01` and toggle with `Ctrl + Shift + L` to record task durations and export CSV.
 
 ## Commands
 
@@ -46,7 +51,7 @@ src/
 ├── context/      # ThemeLanguageContext, themeLanguageState, translations (Dark/Light + EN/AR RTL)
 ├── hooks/        # useUserLocation (GPS detection and Alexandria districts)
 ├── mocks/        # Fictional venues and mock API router (used when VITE_USE_MOCKS=true)
-├── pages/        # ExplorePage, PlaceProfilePage, ComparePage, SavedPage, LoginPage
+├── pages/        # ExplorePage, PlaceProfilePage, ComparePage, SavedPage, LoginPage, ProfilePage, VerifyEmailPage, ResetPasswordPage
 ├── types/        # TypeScript models (match docs/api-contract.md)
 ├── utils/        # venuePhoto, format, time, compareStorage, savedStorage
 └── config.ts     # Global configuration loader
