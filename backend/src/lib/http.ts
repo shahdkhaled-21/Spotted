@@ -1,5 +1,6 @@
 // Small helpers shared by the route files: reading and validating request data.
 import type { Request } from "express";
+import type {} from "../types/express";
 import { AppError } from "../errors";
 
 const MAX_INT = 2_147_483_647; // largest value of a PostgreSQL INTEGER column
