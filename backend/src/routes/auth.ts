@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { Router } from 'express';
+import type {} from '../types/express';
 import jwt, { type SignOptions } from 'jsonwebtoken';
 import type { Pool } from 'pg';
 import { z } from 'zod';
