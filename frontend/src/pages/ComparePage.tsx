@@ -173,6 +173,23 @@ export default function ComparePage() {
 
   const [showSelector, setShowSelector] = useState(false)
 
+  // The global AppHeader is sticky at top-0 (z-50) and would cover this page's
+  // sticky title bar, so measure it and stick right underneath it instead.
+  const [appHeaderH, setAppHeaderH] = useState(0)
+  useEffect(() => {
+    const el = document.querySelector<HTMLElement>('header.sticky')
+    if (!el) return
+    const update = () => setAppHeaderH(el.getBoundingClientRect().height)
+    update()
+    const ro = new ResizeObserver(update)
+    ro.observe(el)
+    window.addEventListener('resize', update)
+    return () => {
+      ro.disconnect()
+      window.removeEventListener('resize', update)
+    }
+  }, [])
+
   async function handleSaveComparison() {
     if (venues.length < 2) {
       setSaveMsg(language === 'ar' ? 'اختر مكانين على الأقل.' : 'Choose at least 2 places first.')
@@ -370,7 +387,10 @@ export default function ComparePage() {
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 pb-24 font-sans">
       {/* ── Top Sticky Header ── */}
-      <div className="bg-white dark:bg-slate-900 border-b border-slate-200/80 dark:border-slate-800 sticky top-0 z-30 shadow-xs">
+      <div
+        style={{ top: appHeaderH }}
+        className="bg-white dark:bg-slate-900 border-b border-slate-200/80 dark:border-slate-800 sticky z-30 shadow-xs"
+      >
         <div className="max-w-7xl mx-auto px-6 py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
             <h1 className="text-xl font-black text-slate-900 dark:text-slate-100 tracking-tight font-sans">
@@ -517,34 +537,34 @@ export default function ComparePage() {
 
         {/* ── Executive Comparison Verdict Ribbon ── */}
         {venues.length > 1 && comparisonData && (
-          <div className="bg-slate-900 text-white p-3.5 rounded-2xl flex flex-wrap items-center justify-around gap-3 text-xs font-mono shadow-sm border border-slate-800">
+          <div className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white p-3.5 rounded-2xl flex flex-wrap items-center justify-around gap-3 text-xs font-mono shadow-sm border border-slate-200 dark:border-slate-800">
             <div className="flex items-center gap-2">
-              <span className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/30">
+              <span className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-bold border border-emerald-200 dark:border-emerald-500/30">
                 <Trophy size={11} /> {t('bestPrice')}
               </span>
-              <span className="font-semibold text-slate-200">
+              <span className="font-semibold text-slate-800 dark:text-slate-200">
                 {venues.find((v) => comparisonData.cheapestVenueIds.includes(v.id))?.name ?? '—'}
               </span>
             </div>
 
-            <div className="h-4 w-px bg-slate-700 hidden md:block" />
+            <div className="h-4 w-px bg-slate-200 dark:bg-slate-700 hidden md:block" />
 
             <div className="flex items-center gap-2">
-              <span className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-300 font-bold border border-sky-500/30">
+              <span className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-50 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300 font-bold border border-sky-200 dark:border-sky-500/30">
                 <Users size={11} /> {t('quietestCrowd')}
               </span>
-              <span className="font-semibold text-slate-200">
+              <span className="font-semibold text-slate-800 dark:text-slate-200">
                 {venues.find((v) => comparisonData.quietestVenueIds.includes(v.id))?.name ?? '—'}
               </span>
             </div>
 
-            <div className="h-4 w-px bg-slate-700 hidden md:block" />
+            <div className="h-4 w-px bg-slate-200 dark:bg-slate-700 hidden md:block" />
 
             <div className="flex items-center gap-2">
-              <span className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 font-bold border border-amber-500/30">
+              <span className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 font-bold border border-amber-200 dark:border-amber-500/30">
                 <Footprints size={11} /> {t('nearestToYou')}
               </span>
-              <span className="font-semibold text-slate-200">
+              <span className="font-semibold text-slate-800 dark:text-slate-200">
                 {venues.find((v) => comparisonData.nearestVenueIds.includes(v.id))?.name ?? '—'}
               </span>
             </div>
@@ -715,7 +735,7 @@ export default function ComparePage() {
                             />
                             {open === true ? t('openNow') : open === false ? t('closed') : t('hoursUnknown')}
                           </span>
-                          <DataQualityBadge label={v.openingHours.quality} size="compact" />
+                          <DataQualityBadge label={v.openingHours.quality} size="mini" />
                         </div>
 
                         <div className="flex items-center justify-between pt-1 border-t border-slate-200/60 dark:border-slate-700/60 text-xs">
@@ -735,7 +755,7 @@ export default function ComparePage() {
                                 ({t('lowest')})
                               </span>
                             )}
-                            <DataQualityBadge label={v.crowd.quality} size="compact" />
+                            <DataQualityBadge label={v.crowd.quality} size="mini" />
                           </span>
                         </div>
                       </div>
@@ -758,7 +778,7 @@ export default function ComparePage() {
                                 {t('best')}
                               </span>
                             ) : (
-                              <DataQualityBadge label={v.prices.quality} size="compact" />
+                              <DataQualityBadge label={v.prices.quality} size="mini" />
                             )}
                           </div>
                           <span
@@ -809,7 +829,7 @@ export default function ComparePage() {
                           <span className="text-[10px] font-mono uppercase text-slate-400 font-bold">
                             {t('amenitiesCount')} ({venueAmenities.length}/{comparisonData.unionAmenities.length})
                           </span>
-                          <DataQualityBadge label={v.amenities.quality} size="compact" />
+                          <DataQualityBadge label={v.amenities.quality} size="mini" />
                         </div>
 
                         {/* Interactive Cross-Check Grid (Check vs Cross) */}

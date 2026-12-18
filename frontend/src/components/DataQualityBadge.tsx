@@ -31,7 +31,7 @@ interface Props {
   label: DataQualityLabel
   updatedAt?: string | null
   sourceNote?: string | null
-  size?: 'full' | 'compact' // full = profile and compare, compact = list cards
+  size?: 'full' | 'compact' | 'mini' // full = profile, compact = list cards, mini = compare page
 }
 
 export default function DataQualityBadge({
@@ -45,6 +45,7 @@ export default function DataQualityBadge({
   const style = LABEL_STYLES[label]
   const badgeText = isRtl ? ARABIC_LABELS[label].text : style.text
   const explanationText = isRtl ? ARABIC_LABELS[label].explanation : style.explanation
+  const isMini = size === 'mini'
 
   // Only the full badge shows a time, and never for "simulated" or "unavailable".
   // User reports show how long ago ("25 min ago"), everything else shows a date.
@@ -62,9 +63,11 @@ export default function DataQualityBadge({
         className="inline-flex items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 transition-transform active:scale-95 cursor-pointer"
       >
         <span
-          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${style.badgeClass}`}
+          className={`inline-flex items-center rounded-full border font-semibold ${
+            isMini ? 'gap-1 px-1.5 py-0 text-[10px] leading-4' : 'gap-1.5 px-2.5 py-0.5 text-xs'
+          } ${style.badgeClass}`}
         >
-          <span className={`w-1.5 h-1.5 rounded-full ${style.dotClass}`} aria-hidden="true" />
+          <span className={`${isMini ? 'w-1 h-1' : 'w-1.5 h-1.5'} rounded-full ${style.dotClass}`} aria-hidden="true" />
           <span>{badgeText}</span>
           {when && <span className="font-normal opacity-80"> · {when}</span>}
         </span>
