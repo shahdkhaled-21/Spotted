@@ -7,6 +7,7 @@
  *                                            20+ venues, 3+ per category, 70% of groups verified or estimated
  *   npm run data:import -- --reset           empty database -> schema + real venues (development databases only)
  *   npm run data:import                      add the venues to a database that already has the schema (production too)
+ *   npm run data:import -- --skip-existing   same, but venues whose name is already in the database are skipped (the rest are added)
  *   options: --file <path>        (default: ../data/venues.csv)
  *            --area a,b,c,d       study area latMin,latMax,lngMin,lngMax (or STUDY_AREA in .env): outside = error
  *            --report <path>      write a Markdown data-quality report (for the final report, section 4)
@@ -40,9 +41,15 @@ const option = (name: string) => {
 const UPDATED_AT = `CASE WHEN $4::data_quality_label = 'unavailable' THEN NULL
                          ELSE ($1::date + time '12:00') AT TIME ZONE 'Africa/Cairo' END`;
 
-async function insertVenue(db: PoolClient, v: ImportVenue): Promise<number> {
+async function insertVenue(db: PoolClient, v: ImportVenue, skipExisting = false): Promise<number | null> {
   const exists = await db.query('SELECT 1 FROM venues WHERE lower(name) = lower($1)', [v.name]);
-  if ((exists.rowCount ?? 0) > 0) throw new Error(`Line ${v.line}: a venue named "${v.name}" is already in the database.`);
+  if ((exists.rowCount ?? 0) > 0) {
+    if (skipExisting) {
+      console.log(`skipped  line ${v.line}: "${v.name}" is already in the database.`);
+      return null;
+    }
+    throw new Error(`Line ${v.line}: a venue named "${v.name}" is already in the database (use --skip-existing to add only the new ones).`);
+  }
 
   const addr = v.address.quality === 'unavailable' ? null : v.address.value;
   const contact = v.contact.quality === 'unavailable' ? null : v.contact.value;
@@ -168,9 +175,12 @@ async function main() {
       await client.query("INSERT INTO users (name, email, password_hash) VALUES ('Dev User', 'dev@spotted.example', $1)", [hash]);
     }
     const ids: number[] = [];
-    for (const v of venues) ids.push(await insertVenue(client, v));
+    for (const v of venues) {
+      const id = await insertVenue(client, v, flag('--skip-existing'));
+      if (id !== null) ids.push(id);
+    }
     await client.query('COMMIT');
-    console.log(`\nImported ${ids.length} venue(s) (ids ${ids[0]} to ${ids[ids.length - 1]}).`);
+    console.log(ids.length > 0 ? `\nImported ${ids.length} venue(s) (ids ${ids[0]} to ${ids[ids.length - 1]}).` : '\nNothing to import: every venue is already in the database.');
   } catch (err) {
     await client.query('ROLLBACK').catch(() => undefined);
     throw err;
