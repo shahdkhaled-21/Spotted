@@ -249,12 +249,18 @@ export function validateRows(table: string[][], today: string, options: Validate
     else if (amenL) {
       const names = get('amenities').split(';').map((s) => s.trim()).filter(Boolean);
       const canon: string[] = [];
+      // "none" = the venue was checked and has NONE of the listed amenities (different from unavailable = not known).
+      if (names.length === 1 && names[0].toLowerCase() === 'none') {
+        amenities = { ...amenL, value: [] };
+        names.length = 0;
+      }
       for (const n of names) {
         const match = AMENITIES.find((a) => a.toLowerCase() === n.toLowerCase());
         if (match) { if (!canon.includes(match)) canon.push(match); }
         else err('amenities', `Unknown amenity "${n}". Use these, separated by ";": ${AMENITIES.join(', ')}.`);
       }
-      if (names.length === 0) err('amenities', 'Amenities is empty. List them separated by ";" or label the group unavailable.');
+      if (names.length === 0 && amenities) { /* "none": verified/estimated empty list */ }
+      else if (names.length === 0) err('amenities', 'Amenities is empty. List them separated by ";", write none if the venue has none of them, or label the group unavailable.');
       else if (canon.length === names.length || canon.length > 0) amenities = { ...amenL, value: canon };
     }
 
